@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# droppoint-usb-gadget — make this computer appear to the aircraft as a USB
+# serial device: the "USB VCOM" link DJI documents for the Matrice 400
+# E-Port V2 (VID:PID 2CA3:F002). After `start` the aircraft link is
+# /dev/ttyGS0. Needs root and a USB device-mode port (Raspberry Pi Zero 2 W
+# data port, Pi 4 / Pi 5 USB-C port) with `dtoverlay=dwc2,dr_mode=peripheral`
+# in /boot/firmware/config.txt.
+#
+#   droppoint-usb-gadget start|stop|status
+#
+# DP_GADGET_CONFIGFS / DP_GADGET_UDC_DIR / DP_GADGET_TTY (test-only) redirect
+# the three system paths so the control flow can be exercised off-target.
+set -euo pipefail
+
+GADGET_ROOT="${DP_GADGET_CONFIGFS:-/sys/kernel/config/usb_gadget}"
+UDC_DIR="${DP_GADGET_UDC_DIR:-/sys/class/udc}"
+TTY="${DP_GADGET_TTY:-/dev/ttyGS0}"
+G="$GADGET_ROOT/droppoint"
+TESTING="${DP_GADGET_CONFIGFS:+1}"
+
+die() { echo "droppoint-usb-gadget: $*" >&2; exit 1; }
+
+is_bound() { [[ -d "$G" && -n "$(cat "$G/UDC" 2>/dev/null || true)" ]]; }
+
+start() {
+    [[ -n "$TESTING" || $EUID -eq 0 ]] || die "must run as root"
+    [[ -n "$TESTING" ]] || modprobe libcomposite 2>/dev/null || true
+    [[ -d "$GADGET_ROOT" ]] || die "USB gadget support is not enabled ($GADGET_ROOT missing) — add 'dtoverlay=dwc2,dr_mode=peripheral' to /boot/firmware/config.txt and reboot"
+    local udc
+    udc="$(ls "$UDC_DIR" 2>/dev/null | head -1 || true)"
+    [[ -n "$udc" ]] || die "no USB device controller found — this port cannot act as a USB device; use a USB-to-TTL adapter instead"
+    if is_bound; then echo "droppoint-usb-gadget: already running on $(cat "$G/UDC")"; return 0; fi
+
+    mkdir -p "$G/strings/0x409" "$G/configs/c.1/strings/0x409" "$G/functions/acm.gs0"
+    echo 0x2ca3 > "$G/idVendor"
+    echo 0xf002 > "$G/idProduct"
+    echo 0x0001 > "$G/bcdDevice"
+    echo 0x0200 > "$G/bcdUSB"
+    echo 0xEF   > "$G/bDeviceClass"
+    echo 0x02   > "$G/bDeviceSubClass"
+    echo 0x01   > "$G/bDeviceProtocol"
+    echo "droppoint"           > "$G/strings/0x409/serialnumber"
+    echo "DropPoint"           > "$G/strings/0x409/manufacturer"
+    echo "DropPoint PSDK link" > "$G/strings/0x409/product"
+    echo 0x80  > "$G/configs/c.1/bmAttributes"
+    echo 250   > "$G/configs/c.1/MaxPower"
+    echo "ACM0" > "$G/configs/c.1/strings/0x409/configuration"
+    [[ -e "$G/configs/c.1/acm.gs0" ]] || ln -s "$G/functions/acm.gs0" "$G/configs/c.1/acm.gs0"
+    echo "$udc" > "$G/UDC"
+
+    local i
+    for i in $(seq 1 50); do [[ -e "$TTY" ]] && break; sleep 0.1; done
+    [[ -e "$TTY" ]] || die "gadget bound to $udc but $TTY did not appear"
+    chgrp dialout "$TTY" 2>/dev/null || true
+    chmod 660 "$TTY" 2>/dev/null || true
+    echo "droppoint-usb-gadget: up as 2ca3:f002 on $udc — aircraft link is $TTY"
+}
+
+stop() {
+    [[ -d "$G" ]] || { echo "droppoint-usb-gadget: not running"; return 0; }
+    echo "" > "$G/UDC" 2>/dev/null || true
+    rm -rf "$G/configs/c.1/acm.gs0"
+    rmdir "$G/configs/c.1/strings/0x409" "$G/configs/c.1" "$G/functions/acm.gs0" \
+          "$G/strings/0x409" "$G" 2>/dev/null || true
+    [[ -z "$TESTING" ]] || rm -rf "$G"
+    echo "droppoint-usb-gadget: stopped"
+}
+
+status() {
+    if is_bound; then echo "running on $(cat "$G/UDC"), link $TTY"; else echo "not running"; return 3; fi
+}
+
+case "${1:-}" in
+    start) start ;;
+    stop) stop ;;
+    status) status ;;
+    *) die "usage: droppoint-usb-gadget start|stop|status" ;;
+esac

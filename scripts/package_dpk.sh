@@ -100,6 +100,17 @@ mkdir -p "$STAGE/bin" "$STAGE/config/dem" "$STAGE/assets"
 cp "$MAIN_BIN" "$STAGE/bin/droppoint"
 chmod 755 "$STAGE/bin/droppoint"
 cp "$ROOT/config/profiles/$PROFILE"/*.yaml "$STAGE/config/"
+# a .dpk only runs on the Manifold 3: when the shipped profile targets a
+# generic companion computer, overlay its Manifold 3 variant — the same
+# file droppoint-make-dpk applies inside the customer's .deb.
+if [[ -f "$ROOT/config/profiles/$PROFILE/variants/manifold3/aircraft.yaml" ]]; then
+    if ! grep -q 'psdk_platform:[[:space:]]*"manifold3"' \
+            "$STAGE/config/aircraft.yaml"; then
+        cp "$ROOT/config/profiles/$PROFILE/variants/manifold3/aircraft.yaml" \
+           "$STAGE/config/aircraft.yaml"
+        echo "using the Manifold 3 profile config/profiles/$PROFILE/variants/manifold3/aircraft.yaml"
+    fi
+fi
 cp "$CREDS" "$STAGE/config/credentials.yaml"
 chmod 600 "$STAGE/config/credentials.yaml"
 if [[ -d "$ROOT/data/dem" ]]; then

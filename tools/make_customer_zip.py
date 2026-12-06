@@ -38,14 +38,14 @@ DropPoint's controls automatically once the payload is bound. All software
 installs on the aircraft's companion computer (or Manifold 3).
 
 1. Pick the chapter for your aircraft in docs/DropPoint-Setup-Manual.pdf:
-     - Matrice 4T ............... chapter 5  (see docs/Matrice-4T-guide.md)
-     - Matrice 400 + Manifold 3 . chapter 6  (see docs/Matrice-400-guide.md)
-     - Matrice 400 + own computer chapter 7
+     - Matrice 4T ................ chapter 5  (see docs/Matrice-4T-guide.md)
+     - Matrice 400 + Raspberry Pi  chapter 6  (see docs/Matrice-400-guide.md)
+     - Matrice 400 + Manifold 3 .. chapter 7  (optional)
 2. Install the matching package from install/:
      - Matrice 4T:    sudo dpkg -i droppoint-m4t_*_arm64.deb
      - Matrice 400:   sudo dpkg -i droppoint-m400_*_arm64.deb
        (Manifold 3 customers then build the .dpk with the bundled
-        droppoint-make-dpk tool — manual chapter 6.2)
+        droppoint-make-dpk tool — manual chapter 7.2)
 3. Fill in your DJI developer credentials:
      /etc/droppoint/credentials.yaml  (see manual chapter 4)
 4. Get your license device code:

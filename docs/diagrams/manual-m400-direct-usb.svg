@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 460" font-family="Arial, Helvetica, sans-serif">
+  <rect width="1180" height="460" fill="#ffffff"/>
+  <style>
+    .box { fill: #f4f7fb; stroke: #3d5a80; stroke-width: 2.5; rx: 10; }
+    .air { fill: #e8f0e8; stroke: #2f6b3a; }
+    .pi { fill: #fdfdfd; stroke: #3d5a80; }
+    .title { font-size: 22px; font-weight: bold; fill: #1d3557; }
+    .sub { font-size: 17px; fill: #33415c; }
+    .port { font-size: 17px; font-weight: bold; fill: #33415c; }
+    .lg { font-size: 17px; fill: #33415c; }
+  </style>
+
+  <!-- ===================== Matrice 400 ===================== -->
+  <rect class="box air" x="30" y="90" width="210" height="160" rx="10"/>
+  <text class="title" x="135" y="130" text-anchor="middle">Matrice 400</text>
+  <rect x="148" y="150" width="92" height="40" rx="6" fill="#ffffff" stroke="#2f6b3a" stroke-width="2"/>
+  <text class="sub" x="194" y="175" text-anchor="middle">E-Port V2</text>
+  <text class="sub" x="135" y="225" text-anchor="middle">(powered off)</text>
+
+  <!-- coaxial cable with the certified chip inside -->
+  <line x1="240" y1="170" x2="380" y2="170" stroke="#555" stroke-width="9"/>
+  <line x1="240" y1="170" x2="380" y2="170" stroke="#999" stroke-width="5"/>
+  <text class="sub" x="310" y="145" text-anchor="middle">coaxial cable</text>
+  <text class="sub" x="310" y="205" text-anchor="middle">certified chip</text>
+  <text class="sub" x="310" y="223" text-anchor="middle">inside the cable</text>
+
+  <!-- ===================== E-Port V2 dev board ===================== -->
+  <rect class="box" x="380" y="70" width="290" height="200" rx="10"/>
+  <text class="title" x="525" y="105" text-anchor="middle">E-Port V2</text>
+  <text class="title" x="525" y="128" text-anchor="middle">Development board</text>
+  <text class="sub" x="525" y="152" text-anchor="middle">SWITCH → EXPAND</text>
+  <text class="sub" x="525" y="172" text-anchor="middle">ENABLE → ON</text>
+  <rect x="595" y="195" width="65" height="30" rx="6" fill="#ffffff" stroke="#3d5a80" stroke-width="2"/>
+  <text class="sub" x="627" y="215" text-anchor="middle">USB out</text>
+
+  <!-- single USB cable board -> Pi device port -->
+  <path d="M 670 210 L 860 210" fill="none" stroke="#1d6fd1" stroke-width="4.5"/>
+  <polygon points="860,210 844,203 844,217" fill="#1d6fd1"/>
+  <rect x="665" y="163" width="160" height="34" rx="7" fill="#ffffff" stroke="#1d6fd1" stroke-width="1.5"/>
+  <text class="port" x="745" y="186" text-anchor="middle" fill="#1d6fd1">USB data cable</text>
+  <text class="sub" x="745" y="243" text-anchor="middle">data + 5 V power</text>
+
+  <!-- ===================== Raspberry Pi ===================== -->
+  <rect class="box pi" x="860" y="60" width="290" height="300" rx="10"/>
+  <text class="title" x="1005" y="95" text-anchor="middle">Raspberry Pi</text>
+  <text class="sub" x="1005" y="117" text-anchor="middle">device port used</text>
+
+  <rect x="875" y="140" width="265" height="36" rx="6" fill="#e0ecfb" stroke="#1d6fd1" stroke-width="2"/>
+  <circle cx="891" cy="158" r="5" fill="#1d6fd1"/>
+  <text class="port" x="903" y="163">USB-C / micro-USB data</text>
+
+  <text class="sub" x="1005" y="215" text-anchor="middle">Pi Zero 2 W: micro-USB data port</text>
+  <text class="sub" x="1005" y="237" text-anchor="middle">Pi 4 / Pi 5: USB-C port</text>
+  <text class="sub" x="1005" y="278" text-anchor="middle">needs dtoverlay=dwc2,</text>
+  <text class="sub" x="1005" y="300" text-anchor="middle">dr_mode=peripheral</text>
+  <text class="sub" x="1005" y="322" text-anchor="middle">aircraft link: /dev/ttyGS0</text>
+  <text class="sub" x="1005" y="344" text-anchor="middle">Do not also feed 5 V from XT30</text>
+
+  <!-- legend -->
+  <rect x="30" y="330" width="450" height="100" rx="8" fill="#f7f7f7" stroke="#999" stroke-width="1"/>
+  <text class="title" x="50" y="358" font-size="16">Cable colours</text>
+  <line x1="50" y1="380" x2="90" y2="380" stroke="#555" stroke-width="6"/><text class="lg" x="100" y="385">E-Port V2 coaxial cable</text>
+  <line x1="50" y1="405" x2="90" y2="405" stroke="#1d6fd1" stroke-width="4"/><text class="lg" x="100" y="410">USB data cable (data + power)</text>
+</svg>

@@ -106,6 +106,31 @@ if [ "$profile" = m4t ]; then
   test "$CHIP_RC" -eq 2
   grep -q 'device node' "$TMPD/chip.log"
 fi
+# m400 ships the generic-computer build (Raspberry Pi on E-Port V2); the
+# Manifold 3 profile is the variants/ overlay droppoint-make-dpk applies
+if [ "$profile" = m400 ]; then
+  grep -q 'psdk_platform: "generic_linux"' "$CFGDIR/aircraft.yaml"
+  grep -q 'companion computer: generic Linux' "$TMPD/st-$profile.log"
+fi
+# the USB-VCOM gadget helper ships in both debs but is never enabled — the
+# customer enables it only for the direct-USB link option
+test -f "$ROOT/lib/systemd/system/droppoint-usb-gadget.service"
+test ! -e \
+  "$ROOT/etc/systemd/system/multi-user.target.wants/droppoint-usb-gadget.service"
+if [ "$profile" = m400 ]; then
+  GAD="$TMPD/gadget"
+  mkdir -p "$GAD/configfs" "$GAD/udc"
+  : > "$GAD/udc/dummy.0"
+  : > "$GAD/ttyGS0"
+  DP_GADGET_CONFIGFS="$GAD/configfs" DP_GADGET_UDC_DIR="$GAD/udc" \
+    DP_GADGET_TTY="$GAD/ttyGS0" "$BIN/droppoint-usb-gadget" start
+  grep -q '0x2ca3' "$GAD/configfs/droppoint/idVendor"
+  grep -q '0xf002' "$GAD/configfs/droppoint/idProduct"
+  DP_GADGET_CONFIGFS="$GAD/configfs" DP_GADGET_UDC_DIR="$GAD/udc" \
+    DP_GADGET_TTY="$GAD/ttyGS0" "$BIN/droppoint-usb-gadget" status
+  DP_GADGET_CONFIGFS="$GAD/configfs" DP_GADGET_UDC_DIR="$GAD/udc" \
+    DP_GADGET_TTY="$GAD/ttyGS0" "$BIN/droppoint-usb-gadget" stop
+fi
 # the report the ROOT run wrote must have been adopted into the log dir's
 # ownership — the service user can overwrite it
 runuser -u droppoint -- sh -c "test -w '$LOGD/selftest.txt'"

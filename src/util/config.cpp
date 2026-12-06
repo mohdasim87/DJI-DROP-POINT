@@ -154,6 +154,21 @@ AircraftConfig LoadAircraftConfig(const std::string& path) {
             ctx + ": auth_chip must not be enabled on Manifold 3 — the certified "
                   "chip is inside DJI's own cable path there");
     }
+    // On the M400 the certified chip is inside DJI's E-Port V2 coaxial
+    // cable — nothing for a companion computer to wire or reset.
+    if (cfg.auth_chip.enabled && cfg.model == "M400") {
+        throw ConfigError(
+            ctx + ": auth_chip must not be enabled on the M400 — the certified "
+                  "chip is inside DJI's E-Port V2 coaxial cable");
+    }
+    // This build only compiles DJI's Manifold 3 functionfs bulk HAL — a
+    // generic companion computer has no USB-bulk function to offer.
+    if (cfg.psdk_link_mode == PsdkLinkMode::kOnlyUsbBulk &&
+        cfg.psdk_platform == PsdkPlatform::kGenericLinux) {
+        throw ConfigError(
+            ctx + ": psdk_link_mode 'only_usb_bulk' needs psdk_platform "
+                  "'manifold3' — on a generic companion computer use 'only_uart'");
+    }
 
     if (root["release"]) {
         const YAML::Node r = root["release"];
@@ -163,6 +178,11 @@ AircraftConfig LoadAircraftConfig(const std::string& path) {
         cfg.release.description = OptionalField<std::string>(r, "description", "");
         cfg.release.kit = OptionalField<std::string>(r, "kit", "");
         cfg.release.hold_s = OptionalField(r, "hold_s", cfg.release.hold_s);
+        cfg.release.mount_limit_kg =
+            OptionalField(r, "mount_limit_kg", cfg.release.mount_limit_kg);
+        if (cfg.release.mount_limit_kg < 0.0) {
+            throw ConfigError(rctx + ": mount_limit_kg must not be negative");
+        }
         if (r["pwm"]) {
             const YAML::Node pwm = r["pwm"];
             cfg.release.pwm_chip_path = OptionalField<std::string>(pwm, "chip_path", cfg.release.pwm_chip_path);
@@ -408,6 +428,30 @@ Config LoadAll(const std::string& config_dir) {
         if (cfg.aircraft.release.description.empty()) {
             cfg.aircraft.release.description =
                 kit->maker + " " + kit->model + " (" + kit->trigger + ")";
+        }
+    }
+
+    // Mount-connector load limit: the kit plus everything on its hooks at
+    // once must not exceed the limit of the gimbal connector it hangs from
+    // (DJI Matrice 400: 1.4 kg single / 0.95 kg dual / 3–6 kg third).
+    if (cfg.aircraft.release.mount_limit_kg > 0.0) {
+        const DropKit* kit = cfg.aircraft.release.kit.empty()
+                                 ? nullptr
+                                 : FindDropKit(cfg.aircraft.release.kit);
+        const double kit_weight = kit != nullptr ? kit->weight_kg : 0.0;
+        const std::string kit_id = kit != nullptr ? kit->id : "<none>";
+        for (const auto& p : cfg.payloads) {
+            if (kit_weight + p.mass_kg >
+                cfg.aircraft.release.mount_limit_kg + 1e-9) {
+                std::ostringstream msg;
+                msg << "payloads.yaml: payload '" << p.name << "' (" << std::fixed
+                    << std::setprecision(3) << p.mass_kg << " kg) plus drop kit '"
+                    << kit_id << "' (" << kit_weight
+                    << " kg) exceeds aircraft.yaml release.mount_limit_kg ("
+                    << cfg.aircraft.release.mount_limit_kg
+                    << " kg) — the load limit of the connector the kit hangs from";
+                throw ConfigError(msg.str());
+            }
         }
     }
 

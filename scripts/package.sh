@@ -50,9 +50,11 @@ MAIN_BIN="$(find_bin droppoint)" || {
     exit 1
 }
 
-# droppoint-make-dpk ships in both debs: it only does something on the m400
-# profile (it refuses a non-manifold3 aircraft.yaml), but the tool itself is
-# profile-independent and the m4t deb is a convenient transport.
+# droppoint-make-dpk ships in both debs: on the m400 profile it overlays
+# config/variants/manifold3/aircraft.yaml when the shipped profile is for a
+# generic computer (and still refuses when no Manifold 3 variant exists),
+# but the tool itself is profile-independent and the m4t deb is a
+# convenient transport.
 
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
@@ -78,6 +80,7 @@ for tool in droppoint_sim_main droppoint_calibrate droppoint_replay droppoint_le
     fi
 done
 cp "$ROOT/scripts/droppoint-make-dpk" "$PKGDIR/opt/droppoint/bin/droppoint-make-dpk"
+cp "$ROOT/scripts/droppoint-usb-gadget" "$PKGDIR/opt/droppoint/bin/droppoint-usb-gadget"
 chmod 755 "$PKGDIR/opt/droppoint/bin/"* || true
 
 # glibc-only dependency check: anything beyond libc/libm/libpthread/
@@ -93,6 +96,12 @@ fi
 # --- config: the chosen profile + the credentials EXAMPLE (never real) ------
 cp "$ROOT/config/profiles/$PROFILE"/*.yaml "$PKGDIR/opt/droppoint/config/"
 cp "$ROOT/config/credentials.example.yaml" "$PKGDIR/opt/droppoint/config/"
+# platform variants of the profile (e.g. m400's Manifold 3 overlay for
+# droppoint-make-dpk) ship alongside, not in conffiles — they are applied
+# by the tool, not edited in place.
+if [[ -d "$ROOT/config/profiles/$PROFILE/variants" ]]; then
+    cp -r "$ROOT/config/profiles/$PROFILE/variants" "$PKGDIR/opt/droppoint/config/"
+fi
 
 # --- assets + placeholders ---------------------------------------------------
 cp -r "$ROOT/assets/widget" "$PKGDIR/opt/droppoint/assets/widget"
@@ -100,6 +109,7 @@ if [[ -d "$ROOT/tools/dashboard" ]]; then
     cp -r "$ROOT/tools/dashboard/." "$PKGDIR/opt/droppoint/dashboard/"
 fi
 cp "$ROOT/scripts/droppoint.service" "$PKGDIR/lib/systemd/system/"
+cp "$ROOT/scripts/droppoint-usb-gadget.service" "$PKGDIR/lib/systemd/system/"
 cp "$ROOT/packaging/udev/60-droppoint.rules" "$PKGDIR/lib/udev/rules.d/"
 
 # --- DEBIAN metadata -----------------------------------------------------------
@@ -177,6 +187,7 @@ cat > "$PKGDIR/DEBIAN/prerm" <<'EOF'
 set -e
 if [ -d /run/systemd/system ]; then
     systemctl stop droppoint.service 2>/dev/null || true
+    systemctl disable --now droppoint-usb-gadget.service 2>/dev/null || true
 fi
 exit 0
 EOF

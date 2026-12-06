@@ -26,13 +26,16 @@ onboard_equipment_kg: 0.0  # kg — WEIGH YOUR BUILD (companion computer, mounts
 # "generic_linux": PSDK on a generic Linux port (UART link only).
 # "manifold3": Manifold 3 companion computer (enables USB-bulk link and
 #   DJI advanced-permission features below).
-psdk_platform: "manifold3"
-advanced_features: true    # camera/gimbal management, laser rangefinder, liveview overlay
+psdk_platform: "generic_linux"
+advanced_features: false   # camera/gimbal management, laser rangefinder, liveview overlay
 liveview_marker: false     # liveview impact markers — enable only once verified on this airframe
-uart_device: "/dev/ttyUSB0"
+uart_device: "/dev/serial0"
 # USB-serial adapter identity reported to the flight controller (M400 has no
-# E-Port UART pins � a USB-serial dongle carries the UART link). Defaults are
-# the FTDI FT232; CP2102 = 0x10C4/0xEA60.
+# E-Port UART pins — a USB-serial dongle carries the UART link). With
+# psdk_link_mode only_uart the allowed identities are:
+#   FT232 adapter                           0x0403/0x6001 + /dev/serial0
+#   CP2102 adapter                          0x10C4/0xEA60 + /dev/serial0
+#   direct USB cable (droppoint-usb-gadget) 0x2CA3/0xF002 + /dev/ttyGS0
 uart_usb_vid: 0x0403
 uart_usb_pid: 0x6001
 camera_mount_position: 1   # PSDK mount position of the managed camera/gimbal
@@ -65,7 +68,7 @@ rtk_required: true
 # one of: only_uart, uart_and_usb_bulk, uart_and_network, only_usb_bulk,
 # only_network — see docs/PSDK-RESEARCH.md section 8 for the exact macros
 # this maps to. Support varies by aircraft; detected/reported at startup.
-psdk_link_mode: "uart_and_usb_bulk"
+psdk_link_mode: "only_uart"
 
 # M350 RTK and M30/30T accept 115200/230400/460800/921600/1000000.
 # Mavic 3E/3T supports 921600 only (see docs/OPEN-QUESTIONS.md #6).

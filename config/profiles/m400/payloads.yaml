@@ -7,8 +7,10 @@
 # profile (spec section 11) and this file has been updated with the result.
 #
 # Mass budget check: aircraft.yaml max_payload_kg is 6.0 kg and
-# onboard_equipment_kg is 1.55 kg, so payload mass must stay <= 4.45 kg.
-# Load validation rejects anything heavier.
+# onboard_equipment_kg is 1.55 kg, so payload mass must stay <= 4.45 kg —
+# and release.mount_limit_kg is 3.0 kg with the 0.32 kg CZI TH4 kit, so a
+# payload must also stay <= 2.68 kg. Load validation rejects anything
+# heavier on either limit.
 
 payloads:
   - name: "medical_pack_2kg"
@@ -22,8 +24,8 @@ payloads:
     calibrated: false
     calibration_date: ""
 
-  - name: "water_3l"
-    mass_kg: 3.2
+  - name: "water_2l"
+    mass_kg: 2.2
     cda_free: 0.035
     min_release_agl_m: 15.0
     max_release_agl_m: 100.0
@@ -46,8 +48,8 @@ payloads:
     calibrated: false
     calibration_date: ""
 
-  - name: "flotation_device_3kg"
-    mass_kg: 3.0
+  - name: "flotation_device_2_5kg"
+    mass_kg: 2.5
     cda_free: 0.15           # large flat cross-section, deliberately high drag
     min_release_agl_m: 10.0
     max_release_agl_m: 60.0

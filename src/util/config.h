@@ -51,6 +51,10 @@ struct ReleaseConfig {
     // `description` is empty it is filled from the kit.
     std::string kit;
     double hold_s = 1.5;  // post-fire hold before the output is driven safe
+    // `release.mount_limit_kg`: the DJI load limit of the gimbal connector
+    // the drop kit hangs from — covers the kit plus everything on its hooks
+    // at once. 0 = not checked.
+    double mount_limit_kg = 0.0;
 
     // PWM servo parameters, under `release.pwm`.
     std::string pwm_chip_path = "/sys/class/pwm/pwmchip0";

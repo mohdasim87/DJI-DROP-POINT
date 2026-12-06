@@ -624,6 +624,7 @@ int main(int argc, char** argv) {
             si.auth_chip_gpio_node_present =
                 cfg.aircraft.auth_chip.enabled &&
                 fs::exists(cfg.aircraft.auth_chip.reset_gpio_chip);
+            si.uart_node_present = fs::exists(cfg.aircraft.uart_device);
             si.license_text = LicenseStatusText(license_status) + " (device " +
                               license_status.device_code + ")";
             si.license_expired = !LicenseAllowsArming(license_status);
@@ -771,6 +772,7 @@ int main(int argc, char** argv) {
             si.auth_chip_gpio_node_present =
                 cfg.aircraft.auth_chip.enabled &&
                 fs::exists(cfg.aircraft.auth_chip.reset_gpio_chip);
+            si.uart_node_present = fs::exists(cfg.aircraft.uart_device);
             si.license_text = LicenseStatusText(license_status) + " (device " +
                               license_status.device_code + ")";
             si.license_expired = !LicenseAllowsArming(license_status);

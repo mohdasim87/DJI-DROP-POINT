@@ -129,6 +129,25 @@ TEST_CASE("SelftestReport: widget dir failure is FAIL") {
 
 namespace {
 
+// Copies a shipped profile dir and overlays its variants/manifold3
+// aircraft.yaml — mirrors OverlayManifoldVariant in
+// test_config_profiles.cpp (kept file-local like there).
+std::filesystem::path OverlayManifoldForReport(const std::string& src_dir,
+                                               const std::string& case_name) {
+    const std::filesystem::path dst =
+        std::filesystem::temp_directory_path() / ("droppoint_str_" + case_name);
+    std::filesystem::remove_all(dst);
+    std::filesystem::create_directories(dst);
+    for (const char* f : {"aircraft.yaml", "payloads.yaml", "lenses.yaml", "system.yaml"}) {
+        std::filesystem::copy_file(std::filesystem::path(src_dir) / f, dst / f,
+                                   std::filesystem::copy_options::overwrite_existing);
+    }
+    std::filesystem::copy_file(
+        std::filesystem::path(src_dir) / "variants/manifold3/aircraft.yaml",
+        dst / "aircraft.yaml", std::filesystem::copy_options::overwrite_existing);
+    return dst;
+}
+
 // Minimal copy of the mutate-a-shipped-profile pattern from
 // test_config_profiles.cpp (kept file-local like there).
 std::filesystem::path MutateProfileForReport(const std::string& src_dir,
@@ -264,4 +283,99 @@ TEST_CASE("SelftestReport: chip not required for the m400 build") {
     const std::string r = BuildSelftestReport(f, &had_fail);
     REQUIRE(r.find("[INFO] SDK certified chip: not required for this build") !=
             std::string::npos);
+}
+
+TEST_CASE("SelftestReport: companion computer line per platform") {
+    {
+        const auto cfg = config::LoadAll(ConfigRoot() + "/profiles/m400");
+        auto f = NoLinkFacts(cfg);
+        f.credentials_parsed = true;
+        f.uart_node_present = true;  // suppress the device-absent WARN
+        bool had_fail = false;
+        const std::string r = BuildSelftestReport(f, &had_fail);
+        REQUIRE(r.find("[INFO] companion computer: generic Linux, aircraft link "
+                       "only_uart on /dev/serial0 (USB id 0403:6001)") !=
+                std::string::npos);
+        REQUIRE(!had_fail);
+    }
+    {
+        const auto dir =
+            OverlayManifoldForReport(ConfigRoot() + "/profiles/m400", "mani");
+        const auto cfg = config::LoadAll(dir.string());
+        auto f = NoLinkFacts(cfg);
+        f.credentials_parsed = true;
+        bool had_fail = false;
+        const std::string r = BuildSelftestReport(f, &had_fail);
+        REQUIRE(r.find("[INFO] companion computer: DJI Manifold 3, aircraft link "
+                       "only_usb_bulk") != std::string::npos);
+    }
+}
+
+TEST_CASE("SelftestReport: uart device absent warns only without link") {
+    const auto cfg = config::LoadAll(ConfigRoot() + "/profiles/m400");
+    auto f = NoLinkFacts(cfg);
+    f.credentials_parsed = true;
+    bool had_fail = false;
+    std::string r = BuildSelftestReport(f, &had_fail);
+    REQUIRE(r.find("[WARN] aircraft link device /dev/serial0 not present "
+                   "(expected on the companion computer, not on this machine)") !=
+            std::string::npos);
+    REQUIRE(!had_fail);
+
+    f.uart_node_present = true;
+    r = BuildSelftestReport(f, &had_fail);
+    REQUIRE(r.find("aircraft link device") == std::string::npos);
+
+    f.uart_node_present = false;
+    f.link = true;
+    f.model_matches = true;
+    r = BuildSelftestReport(f, &had_fail);
+    REQUIRE(r.find("aircraft link device") == std::string::npos);
+}
+
+TEST_CASE("SelftestReport: kit mount limit line nets out the heaviest payload") {
+    // m400: limit 3.0, kit czi_th4 0.320, heaviest payload 2.5 -> 0.180 kg.
+    const auto cfg = config::LoadAll(ConfigRoot() + "/profiles/m400");
+    auto f = NoLinkFacts(cfg);
+    f.credentials_parsed = true;
+    f.uart_node_present = true;
+    bool had_fail = false;
+    const std::string r = BuildSelftestReport(f, &had_fail);
+    REQUIRE(r.find("[INFO] kit mount limit 3.000 kg covers the kit plus "
+                   "everything on its hooks at once; heaviest single payload "
+                   "leaves 0.180 kg") != std::string::npos);
+}
+
+TEST_CASE("SelftestReport: rangefinder wording per permission, with link") {
+    {
+        // generic build: camera management is not open to it — terrain only
+        const auto cfg = config::LoadAll(ConfigRoot() + "/profiles/m400");
+        auto f = NoLinkFacts(cfg);
+        f.credentials_parsed = true;
+        f.link = true;
+        f.model_matches = true;
+        bool had_fail = false;
+        const std::string r = BuildSelftestReport(f, &had_fail);
+        REQUIRE(r.find("laser rangefinder: not open to this computer on this "
+                       "aircraft — target height comes from terrain data") !=
+                std::string::npos);
+        REQUIRE(r.find("not configured for this aircraft") == std::string::npos);
+    }
+    {
+        // Manifold 3 without a rangefinder keeps the old wording
+        const auto base =
+            OverlayManifoldForReport(ConfigRoot() + "/profiles/m400", "rfbase");
+        const auto dir = MutateProfileForReport(base.string(), "norf",
+                                                "rangefinder_present: true",
+                                                "rangefinder_present: false");
+        const auto cfg = config::LoadAll(dir.string());
+        auto f = NoLinkFacts(cfg);
+        f.credentials_parsed = true;
+        f.link = true;
+        f.model_matches = true;
+        bool had_fail = false;
+        const std::string r = BuildSelftestReport(f, &had_fail);
+        REQUIRE(r.find("laser rangefinder: not configured for this aircraft") !=
+                std::string::npos);
+    }
 }

@@ -54,7 +54,18 @@ yaml_scalar() {  # yaml_scalar <file> <key> -> value without quotes/comment
         | head -1 | sed 's/[[:space:]]*$//'
 }
 
+# The shipped m400 profile targets a generic companion computer; the
+# Manifold 3 overlay it carries in config/variants/manifold3/ is what a
+# .dpk needs — apply it instead of refusing.
+VARIANT=""
 PLATFORM="$(yaml_scalar "$AIRCRAFT_YAML" psdk_platform)"
+if [[ "$PLATFORM" != "manifold3" && \
+      -f "$ROOT/config/variants/manifold3/aircraft.yaml" ]]; then
+    VARIANT="$ROOT/config/variants/manifold3/aircraft.yaml"
+    AIRCRAFT_YAML="$VARIANT"
+    PLATFORM="$(yaml_scalar "$AIRCRAFT_YAML" psdk_platform)"
+    echo "using the Manifold 3 profile config/variants/manifold3/aircraft.yaml"
+fi
 [[ "$PLATFORM" == "manifold3" ]] || die \
     "this profile's psdk_platform is '${PLATFORM:-<unset>}', not manifold3 — \
 a .dpk only runs on DJI's Manifold 3; this profile is for a generic \
@@ -128,6 +139,10 @@ for f in "$ROOT"/config/*.yaml; do
     [[ "$(basename "$f")" == "credentials.example.yaml" ]] && continue
     install -m 644 "$f" "$PKGDIR/config/"
 done
+# the Manifold 3 variant overlays the generic-computer aircraft.yaml in the
+# package; the variants/ directory itself is never packed (the loop above
+# only copies files, not directories).
+[[ -n "$VARIANT" ]] && install -m 644 "$VARIANT" "$PKGDIR/config/aircraft.yaml"
 # belt & braces: even if a license file ended up with a .yaml suffix by
 # accident it must not ship
 rm -f "$PKGDIR/config/license.key" "$PKGDIR/config/license.yaml"

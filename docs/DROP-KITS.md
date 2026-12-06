@@ -23,8 +23,10 @@ DJI Pilot 2. That gives two ways of working:
 - **Software-triggered (`psdk_widget`)** — Matrice 400 only. DropPoint
   presses the kit's drop button itself through DJI's Widget Manager, which
   allows AUTO release. DJI offers this on the Matrice 400 and not on the
-  Matrice 4T. The button to press differs per kit; find it with
-  `droppoint --probe-widgets` and bench test with empty hooks first.
+  Matrice 4T, and it runs from the shipped Raspberry Pi build — a Manifold 3
+  is not required. The button to press differs per kit; find it with
+  `droppoint --probe-widgets` and confirm on the bench with empty hooks
+  first.
 
 ## DJI Matrice 4T
 
@@ -68,6 +70,12 @@ Notes for the Matrice 400:
   the kit's firmware when it arrives.
 - The aircraft's 6 kg payload limit applies to the kit, the camera, the
   companion computer and the payload together.
+- The kit also hangs from a gimbal connector with its own limit, covering
+  the kit plus everything on its hooks at once: single downward 1.4 kg,
+  dual downward 0.95 kg per mount, third gimbal connector 3 kg
+  quick-release or 6 kg screw-locked. `release.mount_limit_kg` enforces
+  that per connector; for drop loads above about 0.6 kg with the TH4 that
+  means the third gimbal connector.
 - Winch and lowering kits (rope delivery) are a different kind of delivery
   and are not covered: DropPoint computes a free-fall drop.
 

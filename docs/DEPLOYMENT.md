@@ -56,10 +56,13 @@ of a postinst script; wrap it with `dpkg-deb` once the PSDK cross-build
 produces the `droppoint` binary. Vendor every dependency — the built
 package must install with **no internet access** on the aircraft.
 
-### 2. DPK (Manifold 3, and confirmed likely for M400/M4/M4D — see
+### 2. DPK (Manifold 3 — the optional Matrice 400 variant; M4/M4D see
 `docs/OPEN-QUESTIONS.md` #5)
 
-Manifold 3's liveview AI-metadata overlay requires DPK packaging
+The shipped Matrice 400 build is the `.deb` on a Raspberry Pi-class
+computer; the Manifold 3 is an optional variant (`droppoint-make-dpk`,
+`config/profiles/m400/variants/manifold3/`). Manifold 3's liveview
+AI-metadata overlay requires DPK packaging
 specifically (docs/PSDK-RESEARCH.md section 9). Use the upstream
 Payload-SDK's `tools/build_dpk/build_dpk.sh` against an `app.json` manifest
 and a static-only build (DPK does not support bundled `.so` files —

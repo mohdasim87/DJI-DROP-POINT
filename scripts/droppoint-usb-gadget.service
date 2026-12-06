@@ -1,0 +1,13 @@
+[Unit]
+Description=DropPoint USB serial link to the aircraft (USB VCOM gadget, Matrice 400 E-Port V2)
+Before=droppoint.service
+After=systemd-modules-load.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/opt/droppoint/bin/droppoint-usb-gadget start
+ExecStop=/opt/droppoint/bin/droppoint-usb-gadget stop
+
+[Install]
+WantedBy=multi-user.target

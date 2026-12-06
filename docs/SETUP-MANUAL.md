@@ -24,17 +24,19 @@ radio link.
 
 ## 2. Choose your build
 
-| | Build 1 — Matrice 4T | Build 2 — Matrice 400 with Manifold 3 | Build 3 — Matrice 400 with a generic computer |
+| | Build 1 — Matrice 4T | Build 2 — Matrice 400 with a Raspberry Pi | Build 3 — Matrice 400 with DJI Manifold 3 (optional) |
 |---|---|---|---|
-| Computer | Raspberry Pi Zero 2 W (reference) | DJI Manifold 3 | Raspberry Pi or similar |
-| Laser rangefinder for target height | No | Yes | No |
-| Countdown sound and vibration on the RC | No | Yes | No |
-| Target height comes from | Terrain tiles tied to the take-off point | Laser, with terrain as fallback | Terrain tiles tied to the take-off point |
-| Software package | `droppoint-m4t_<version>_arm64.deb` | `.dpk` you make from `droppoint-m400_<version>_arm64.deb` | `droppoint-m400_<version>_arm64.deb` |
+| Computer | Raspberry Pi Zero 2 W (reference) | Raspberry Pi or similar | DJI Manifold 3 |
+| Laser rangefinder for target height | No | No | Yes |
+| Countdown sound and vibration on the RC | No | No | Yes |
+| Target height comes from | Terrain tiles tied to the take-off point | Terrain tiles tied to the take-off point | Laser, with terrain as fallback |
+| Software package | `droppoint-m4t_<version>_arm64.deb` | `droppoint-m400_<version>_arm64.deb` | `.dpk` you make from `droppoint-m400_<version>_arm64.deb` |
 | Chapter | 5 | 6 | 7 |
 
-Build 2 is the recommended Matrice 400 build. A Manifold 3 is not practical
-on the Matrice 4T: it weighs 120 g of the aircraft's 200 g payload allowance.
+Build 2 is what the Matrice 400 package is set up for out of the box.
+Build 3 is optional — it adds laser-ranged target height and countdown
+sound and vibration on the controller. A Manifold 3 is not practical on
+the Matrice 4T: it weighs 120 g of the aircraft's 200 g payload allowance.
 
 ## 3. Shopping list
 
@@ -53,32 +55,36 @@ Buy the drop kit from chapter 5 of the How-To guide ("Compatible drop kits").
 | Kitchen scale, 1 g resolution | 1 | You must weigh the finished build |
 | Windows PC with DJI Assistant 2 (Enterprise Series) | 1 | One-time binding |
 
-### Build 2 — Matrice 400 with Manifold 3
-
-| Item | Qty | Notes |
-|---|---|---|
-| Zenmuse H30 or H30T | 1 | Camera, gimbal and laser rangefinder |
-| DJI Manifold 3 | 1 | 120 g. Mounts on the aircraft and plugs into E-Port V2 port E1, E2 or E3 (DJI recommends E3) |
-| Drop kit | 1 | CZI TH4 V3, JZ PTS4, JZ UT4A, JZ PL10, DroMight Talon or Cybowindow 4-hook |
-| USB-C cable | 1 | PC to the aircraft's USB-C debug port, to reach the Manifold 3 |
-| Windows PC with DJI Assistant 2 (Enterprise Series) | 1 | One-time binding |
-
-### Build 3 — Matrice 400 with a generic computer
+### Build 2 — Matrice 400 with a Raspberry Pi
 
 | Item | Qty | Notes |
 |---|---|---|
 | Zenmuse H30 or H30T | 1 | Camera and gimbal |
 | DJI E-Port V2 Development Kit with E-Port V2 coaxial cable | 1 | The certified chip is built into DJI's coaxial cable. The board gives USB and 5 V / 12 V power on XT30 connectors |
-| USB-to-TTL serial module, FT232 or CP2102, 3.3 V | 1 | The E-Port V2 has no UART pins; this module provides one |
+| Link to the computer — ONE of the two options in 6.3 | 1 | USB-to-TTL serial module (FT232 or CP2102, 3.3 V) + jumper wires + XT30 pigtail — OR a USB data cable from the board's USB port to the Pi's device port (Pi Zero 2 W micro-USB data port, Pi 4/5 USB-C) |
 | Raspberry Pi (Zero 2 W, 4 or 5) or similar | 1 | ARM64 Linux, glibc 2.31 or newer |
-| microSD card, XT30 pigtail, jumper wires | — | |
+| microSD card | 1 | For the computer's operating system |
+| Drop kit | 1 | CZI TH4 V3, JZ PTS4, JZ UT4A, JZ PL10, DroMight Talon or Cybowindow 4-hook |
+| Gimbal connector the drop kit hangs from | 1 | single downward 1.4 kg, dual downward 0.95 kg per mount, third gimbal connector 3 kg quick-release / 6 kg screw-locked — kit plus everything on its hooks; for drop loads above about 0.6 kg with the TH4 that means the third gimbal connector |
+| Kitchen scale, 1 g resolution | 1 | You must weigh the finished build |
+| Windows PC with DJI Assistant 2 (Enterprise Series) | 1 | One-time binding |
+
+### Build 3 — Matrice 400 with DJI Manifold 3 (optional)
+
+| Item | Qty | Notes |
+|---|---|---|
+| Zenmuse H30 or H30T | 1 | Camera, gimbal and laser rangefinder |
+| DJI Manifold 3 | 1 | 120 g. Mounts on the aircraft and plugs into E-Port V2 port E1, E2 or E3 (DJI recommends E3) |
 | Drop kit | 1 | As for Build 2 |
+| Gimbal connector the drop kit hangs from | 1 | Same load table as Build 2 — kit plus everything on its hooks |
+| USB-C cable | 1 | PC to the aircraft's USB-C debug port, to reach the Manifold 3 |
+| Windows PC with DJI Assistant 2 (Enterprise Series) | 1 | One-time binding |
 
 ## 4. DJI developer account and credentials
 
 1. Sign in at `developer.dji.com`, open the user centre and create an
-   application. Choose type **Payload SDK** for Builds 1 and 3, and
-   **Payload SDK – Manifold 3** for Build 2.
+   application. Choose type **Payload SDK** for Builds 1 and 2, and
+   **Payload SDK – Manifold 3** for Build 3.
 2. Wait for DJI to approve it, then note the five values DJI shows: app
    name, app ID, app key, app licence and your developer account email.
 3. Keep them private. They go into one file, `credentials.yaml`, on the
@@ -227,19 +233,117 @@ sudo systemctl start droppoint
 
 Each telemetry topic should be listed as acquired. Record the result.
 
-## 6. Build 2 — Matrice 400 with Manifold 3
+## 6. Build 2 — Matrice 400 with a Raspberry Pi
 
-{{diagram:manual-m400-manifold|Build 2. The Manifold 3, the camera and the drop kit each take one aircraft port.}}
+### 6.1 Prepare the Raspberry Pi
 
-### 6.1 Fit the hardware
+Prepare the Pi as in 5.1, with one difference: the `dtparam=i2c_arm=on`
+line is not needed — the certified chip is inside DJI's E-Port V2 coaxial
+cable, so nothing is wired to the I2C bus on this build.
+
+### 6.2 Fit the hardware
+
+1. Fit the Zenmuse H30T on the downward gimbal connector, as its maker
+   instructs.
+2. Fit the drop kit on a gimbal connector within its load limit — the limit
+   covers the kit plus everything on its hooks at once:
+
+| Connector | Load limit |
+|---|---|
+| Single downward gimbal connector | 1.4 kg |
+| Dual downward gimbal connector, per mount | 0.95 kg |
+| Third gimbal connector, quick-release | 3 kg |
+| Third gimbal connector, screw-locked | 6 kg |
+
+   For drop loads above about 0.6 kg with the CZI TH4 that means the third
+   gimbal connector.
+3. Plug the E-Port V2 coaxial cable from a free aircraft E-Port V2 port —
+   DJI's guide uses **E1** — to the development board. Set the board
+   switches **ENABLE → ON** and **SWITCH → EXPAND** (EXPAND routes the
+   aircraft USB to the board's external Type-A port).
+4. Fix the board and the computer so nothing can reach the propellers,
+   block a vision sensor or cover the GNSS antenna. Weigh everything you
+   added except the payload and note the figure for 6.4.
+
+### 6.3 Connect the computer
+
+Two ways to carry the serial link — pick one.
+
+**Option A — USB-to-TTL adapter**
+
+{{diagram:manual-m400-generic|Build 2, Option A. The USB-to-TTL module turns the E-Port V2's USB into a serial link.}}
+
+Plug the USB-to-TTL module into the board's USB port and wire its serial
+side to the Pi:
+
+| USB-to-TTL module | To Raspberry Pi | Pi header pin |
+|---|---|---|
+| TXD | GPIO15 (RXD) | 10 |
+| RXD | GPIO14 (TXD) | 8 |
+| GND | GND | 6 |
+
+Power the Pi from the board's 5 V XT30 output (pins 2 and 6 on the Pi).
+Measure it first.
+
+**Option B — direct USB cable (USB VCOM)**
+
+{{diagram:manual-m400-direct-usb|Build 2, Option B. Data and power on one cable; the link appears as /dev/ttyGS0.}}
+
+1. Add `dtoverlay=dwc2,dr_mode=peripheral` under `[all]` in
+   `/boot/firmware/config.txt` and reboot.
+2. Cable the board's USB port to the Pi's device port (Pi Zero 2 W
+   micro-USB data port, Pi 4/5 USB-C).
+3. Enable the link service and check the device appears:
+
+```
+sudo systemctl enable --now droppoint-usb-gadget
+ls /dev/ttyGS0
+```
+
+4. The cable also powers the Pi — do not also feed 5 V from the XT30.
+
+Option B suits the Pi Zero 2 W best: one cable does data and power.
+
+### 6.4 Install and configure
+
+1. Copy the package to the Pi (for example with `scp`) and install:
+
+```
+sudo dpkg -i droppoint-m400_<version>_arm64.deb
+```
+
+2. Put your DJI values in `/etc/droppoint/credentials.yaml`, then check
+   `/opt/droppoint/config/aircraft.yaml`. It is already set up for this
+   build — you normally only touch the weight, the kit and, for a CP2102
+   adapter or Option B, the USB identity:
+
+| Setting | Set it to |
+|---|---|
+| `onboard_equipment_kg` | The weight from 6.2, in kilograms |
+| `release.kit` | Your kit (shipped default `czi_th4`) |
+| `release.mount_limit_kg` | The connector's limit from the table in 6.2 (shipped default `3.0`) |
+| `uart_usb_vid`, `uart_usb_pid` | CP2102 adapter: `0x10C4`, `0xEA60`. Option B: `0x2CA3`, `0xF002` |
+| `uart_device` | Option B only: `/dev/ttyGS0` (Option A leaves `/dev/serial0`) |
+
+### 6.5 Self-test, bind and full self-test
+
+Run the no-link self-test as in 5.6 step 3, then bind in DJI Assistant 2
+and run the full self-test as in 5.7.
+
+## 7. Build 3 — Matrice 400 with DJI Manifold 3 (optional)
+
+{{diagram:manual-m400-manifold|Build 3. The Manifold 3, the camera and the drop kit each take one aircraft port.}}
+
+### 7.1 Fit the hardware
 
 1. Mount the Manifold 3 and plug it into E-Port V2 port **E3**. Secure the
    connector with its screws.
 2. Fit the H30T on the gimbal port and the drop kit on its own port, as each
-   maker instructs. Note which port the drop kit is on.
+   maker instructs — within the connector load table in 6.2 step 2. Note
+   which port the drop kit is on.
 3. Weigh everything except the payload and note the figure.
 
-### 6.2 Make the install file
+### 7.2 Make the install file
 
 A Manifold 3 application is a `.dpk` file that DJI Pilot 2 installs. DJI
 checks the application ID inside it, so the file must contain your
@@ -254,15 +358,18 @@ credentials: you make it yourself and never share it.
 scp droppoint-m400_<version>_arm64.deb credentials.yaml dji@192.168.42.140:
 ```
 
-3. Log in with `ssh dji@192.168.42.140`, unpack the package and edit the
-   settings (`onboard_equipment_kg`, `release.kit`, `camera_mount_position`):
+3. Log in with `ssh dji@192.168.42.140` and unpack the package. The shipped
+   profile is for the Raspberry Pi build — edit the **Manifold 3 variant**
+   it carries (`onboard_equipment_kg`, `release.kit`,
+   `release.mount_limit_kg`, `camera_mount_position`):
 
 ```
 dpkg-deb -x droppoint-m400_*_arm64.deb dp
-nano dp/opt/droppoint/config/aircraft.yaml
+nano dp/opt/droppoint/config/variants/manifold3/aircraft.yaml
 ```
 
-4. Make the install file:
+4. Make the install file — the tool applies that Manifold 3 profile by
+   itself:
 
 ```
 dp/opt/droppoint/bin/droppoint-make-dpk --credentials credentials.yaml --out .
@@ -270,7 +377,7 @@ dp/opt/droppoint/bin/droppoint-make-dpk --credentials credentials.yaml --out .
 
 {{shot:s11-make-dpk|Real capture: making the install file on an ARM64 Linux machine with test credentials.}}
 
-### 6.3 Install and start
+### 7.3 Install and start
 
 1. Copy the `DropPoint-M400_v<version>.dpk` file to the remote controller by
    USB cable or SD card.
@@ -285,41 +392,6 @@ dp/opt/droppoint/bin/droppoint-make-dpk --credentials credentials.yaml --out .
 For bench work you can instead install over SSH with
 `dji_app_ctl install -i DropPoint-M400_v<version>.dpk`; DJI says to test the
 final install through Pilot 2.
-
-## 7. Build 3 — Matrice 400 with a generic computer
-
-{{diagram:manual-m400-generic|Build 3. The USB-to-TTL module turns the E-Port V2's USB into a serial link.}}
-
-1. Prepare the Raspberry Pi as in 5.1.
-2. Connect the E-Port V2 coaxial cable from an aircraft E-Port V2 port to the
-   development board. Set the board's USB toggle switch to the external USB
-   port.
-3. Plug the USB-to-TTL module into the board's USB port and wire its serial
-   side to the Pi:
-
-| USB-to-TTL module | To Raspberry Pi | Pi header pin |
-|---|---|---|
-| TXD | GPIO15 (RXD) | 10 |
-| RXD | GPIO14 (TXD) | 8 |
-| GND | GND | 6 |
-
-4. Power the Pi from the board's 5 V XT30 output (pins 2 and 6 on the Pi).
-   Measure it first.
-5. Install with `sudo dpkg -i droppoint-m400_<version>_arm64.deb`, fill in
-   `/etc/droppoint/credentials.yaml`, and set these in
-   `/opt/droppoint/config/aircraft.yaml`:
-
-| Setting | Set it to |
-|---|---|
-| `psdk_platform` | `generic_linux` |
-| `advanced_features` | `false` |
-| `psdk_link_mode` | `only_uart` |
-| `uart_device` | `/dev/serial0` |
-| `uart_usb_vid`, `uart_usb_pid` | FT232: `0x0403`, `0x6001`. CP2102: `0x10C4`, `0xEA60` |
-| `rangefinder_present` | `false` |
-| `onboard_equipment_kg`, `release.kit` | Your weight and kit |
-
-6. Self-test, bind and full self-test as in 5.6 and 5.7.
 
 ## 8. Set up the drop kit
 
@@ -343,11 +415,11 @@ droppoint --probe-widgets <port number>
 
 ## 9. Terrain data
 
-Without the laser (Builds 1 and 3) target height comes from terrain tiles.
+Without the laser (Builds 1 and 2) target height comes from terrain tiles.
 
 1. Get SRTM 1-arc-second `.hgt` tiles for your operating area. Each file is
    named after its south-west corner, for example `N33E073.hgt`.
-2. Copy them to `/opt/droppoint/data/dem/` (Build 2: into `dp/opt/droppoint/data/dem/`
+2. Copy them to `/opt/droppoint/data/dem/` (Build 3: into `dp/opt/droppoint/data/dem/`
    before making the install file).
 3. Always start DropPoint **before take-off**. On the ground it records the
    take-off height and ties the tiles to it.
@@ -362,8 +434,10 @@ and says so on screen.
 SET TARGET, CONFIRM, ARM, RELEASE and ABORT appear on the main screen; CLEAR
 TARGET, MODE, PAYLOAD, TEMP and SURFACE are on the payload settings page.
 
-Map ARM, RELEASE and ABORT to remote-controller buttons in Pilot 2's custom
-button settings. A physical button is safer than a touch target in flight.
+If Pilot 2's custom button settings list DropPoint's controls for your
+controller, map ARM, RELEASE and ABORT to physical buttons — a physical
+button is safer than a touch target in flight. Otherwise use the on-screen
+controls.
 
 ## 11. Bench test — before any flight
 
@@ -413,6 +487,7 @@ Stop and resolve anything that does not behave as described.
 | Log says the SDK accessory is not bound | Binding not done | Chapter 5.7 step 2 |
 | E-Port kit has no power | Coaxial USB-C cable reversed, or dip switch off | Flip one cable end; set the dip switch ON |
 | Self-test: `required subscription topic <name> MISSING` | Link not up, wrong `uart_device`, TX and RX not crossed | Check wiring table and `uart_device` |
+| No link on the Matrice 400 | Board SWITCH not on EXPAND, or `uart_usb_vid`/`uart_usb_pid` do not match the adapter — or the direct-USB service is not running | Set SWITCH to EXPAND; match the adapter ids (chapter 6.4); `systemctl status droppoint-usb-gadget` |
 | Service will not start: aircraft model mismatch | Wrong package or profile for this aircraft | Install the package for your aircraft |
 | Refuses to start: payload exceeds max_payload_kg | Build is too heavy for that payload | Lighten the build or remove that payload profile |
 | `XX HOLD - NO WIND ESTIMATE, HOVER 5 S` | Not hovered long enough | Hold a steady hover for 5 seconds |

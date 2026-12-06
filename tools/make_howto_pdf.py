@@ -180,15 +180,15 @@ def main() -> int:
         <tr><td>Matrice 4T — generic Linux companion (E-Port, UART)</td>
             <td><code>{html.escape(m4t_deb)}</code></td>
             <td><code>dpkg -i</code>, files under <code>/opt/droppoint</code></td></tr>
-        <tr><td>Matrice 400 — generic Linux companion or SSH development (E-Port V2)</td>
+        <tr><td>Matrice 400 — <b>Raspberry Pi</b> or other Linux computer (E-Port V2 Development Kit) — the default</td>
             <td><code>{html.escape(m400_deb)}</code></td>
             <td><code>dpkg -i</code></td></tr>
-        <tr><td>Matrice 400 — <b>Manifold 3</b> (the supported install path)</td>
+        <tr><td>Matrice 400 — <b>Manifold 3</b> (optional — adds laser-ranged target height)</td>
             <td><code>DropPoint-M400_v&lt;ver&gt;.dpk</code></td>
             <td>DJI Pilot 2 installs the .dpk into <code>/open_app/</code></td></tr>
       </table>""")
     B("""<p>The .dpk is <b>built by you</b> with
-      <code>scripts/package_dpk.sh</code>, because it embeds your DJI developer
+      the bundled <code>droppoint-make-dpk</code> tool, because it embeds your DJI developer
       credentials and Pilot 2 refuses to install an app whose credentials do
       not work. It is never published — keep it private.</p>
       <p>Both .deb packages ship the same binaries; the shipped

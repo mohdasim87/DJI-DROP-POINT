@@ -118,6 +118,12 @@ them in DJI Pilot's RC customization screen to drive distinct channels, and
 record the exact channel-to-function mapping in `config/aircraft.yaml`
 (`rc_button_map` section, currently placeholder).
 
+**Note (2026-12-07):** DJI's FAQ documents widget-to-physical-RC-button
+mapping only for the old M200 V2 / GL900A controller. Do not promise it on
+the Matrice 400 until confirmed on its RC Plus 2; the manual now tells the
+customer to use the on-screen controls if their controller does not list
+them.
+
 ---
 
 ## 4. GPIO / PWM for the release servo
@@ -300,6 +306,15 @@ zoom), gimbal management and liveview AI/AR overlays are "advanced" and are
 open only to a Manifold 3 or to developers DJI has granted advanced
 permission. `aircraft.yaml` `advanced_features` gates every such call.
 
+**Update (2026-12-07):** settled for the shipped build — the Matrice 400 now
+carries a Raspberry Pi-class computer on the E-Port V2 Development Kit as the
+default. On "Matrice 400 E-Port V2" without a Manifold 3, DJI's Open
+Capability List opens only the Basic set: data subscription, custom widgets,
+floating window, power management, time sync, custom HMS and low-speed data.
+Camera management (laser rangefinder), gimbal management, liveview AR/AI and
+HMS management stay Advanced = Manifold 3 or DJI-granted advanced permission.
+`advanced_features: false` in the shipped profile reflects this.
+
 **Question for a human:** if the laser rangefinder is wanted on a Matrice 4T
 (where a Manifold 3 uses almost the whole 200 g payload allowance), apply to
 DJI for PSDK advanced permission and record the outcome here.
@@ -310,11 +325,15 @@ DJI for PSDK advanced permission and record the outcome here.
 
 `dji_widget_manager.h` lets one Linux PSDK device set another payload's
 widget; DJI documents it for Matrice 400 only. DropPoint's `psdk_widget`
-release backend uses it. Unknown until tried: whether the CZI TH4 accepts a
-Widget Manager press like an operator press, the index and type of its drop
-widget, whether its anti-misdrop interlock needs another widget set first,
-and the mount position it reports on a SkyPort V3 adapter. Procedure:
-`docs/CZI-DROP-KITS.md`.
+release backend uses it. **Update (2026-12-07):** DJI's own raspberry_pi C++
+sample includes the widget-manager sample, so it is *expected* to work from
+the shipped Raspberry Pi build — but it has no row in the Open Capability
+List and is not confirmed on hardware. Verify on the bench with
+`droppoint --probe-widgets`. Remaining unknowns until tried: whether the
+CZI TH4 accepts a Widget Manager press like an operator press, the index and
+type of its drop widget, whether its anti-misdrop interlock needs another
+widget set first, and the mount position it reports on a SkyPort V3
+adapter. Procedure: `docs/CZI-DROP-KITS.md`.
 
 ---
 
@@ -361,3 +380,29 @@ Manifold 3 board identity), not to the aircraft. Swapping aircraft keeps
 the license; moving DropPoint to a different companion computer requires a
 new license. `DP_LICENSE_PUBKEY_HEX` is a test-only public-key override;
 an attacker who can set the service's environment already owns the host.
+
+---
+
+## 17. Matrice 400 E-Port V2 link options and gimbal-connector load limits
+
+**Settled (2026-12-07):** with link mode `only_uart` on the E-Port V2
+Development Kit, DJI allows exactly three USB identities at the aircraft
+end: a CP2102 adapter (`10C4:EA60`), an FT232 adapter (`0403:6001`), or the
+companion computer acting as a USB serial device — "USB VCOM" — with
+`2CA3:F002` (link `/dev/ttyGS0`; `scripts/droppoint-usb-gadget` reproduces
+DJI's reference gadget: bcdDevice 0x0001, bcdUSB 0x0200,
+bDeviceClass 0xEF/0x02/0x01, config bmAttributes 0x80, MaxPower 250,
+function `acm.gs0`). Board switches: ENABLE → ON, SWITCH → EXPAND (routes
+the aircraft USB to the board's Type-A port). DJI's guide uses port E1.
+
+**Load limits (dji.com specs):** single downward gimbal connector 1.4 kg
+(over 950 g shortens damper life); dual downward 950 g per mount (uses
+E1+E2); third gimbal connector 3 kg quick-release / 6 kg screw-locked
+(uses E3 or E4). Total non-DJI payload 6 kg. `release.mount_limit_kg`
+enforces the connector limit (kit + payload).
+
+**Not confirmed on hardware:** which physical E-Port V2 port each gimbal
+connector position actually occupies on a flying aircraft (docs say
+E1+E2 for the dual connector and "E3 or E4" for the third), and whether
+the USB VCOM gadget enumerates reliably through the EXPAND switch on the
+real board.

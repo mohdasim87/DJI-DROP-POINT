@@ -47,6 +47,22 @@ fs::path MutateProfile(const std::string& src_dir, const std::string& case_name,
     return dst;
 }
 
+// Copies a shipped profile dir and overlays its variants/manifold3
+// aircraft.yaml — the same file droppoint-make-dpk and package_dpk.sh
+// apply — so the Manifold 3 variant can be validated directly.
+fs::path OverlayManifoldVariant(const std::string& src_dir,
+                                const std::string& case_name) {
+    const fs::path dst = fs::temp_directory_path() / ("droppoint_cfg_" + case_name);
+    fs::remove_all(dst);
+    fs::create_directories(dst);
+    for (const char* f : {"aircraft.yaml", "payloads.yaml", "lenses.yaml", "system.yaml"}) {
+        fs::copy_file(fs::path(src_dir) / f, dst / f, fs::copy_options::overwrite_existing);
+    }
+    fs::copy_file(fs::path(src_dir) / "variants/manifold3/aircraft.yaml",
+                  dst / "aircraft.yaml", fs::copy_options::overwrite_existing);
+    return dst;
+}
+
 bool LoadFailsWith(const fs::path& dir, const std::string& needle) {
     try {
         util::config::LoadAll(dir.string());
@@ -79,6 +95,23 @@ TEST_CASE("Config: profiles/m400 loads") {
     REQUIRE(cfg.aircraft.model == "M400");
     REQUIRE(cfg.aircraft.release.backend == util::config::ReleaseBackend::kExternalOperator);
     REQUIRE(!cfg.payloads.empty());
+    // the shipped build is the Raspberry Pi on the E-Port V2 kit — UART
+    // link, no DJI advanced features; Manifold 3 is the variants/ overlay
+    REQUIRE(cfg.aircraft.psdk_platform == util::config::PsdkPlatform::kGenericLinux);
+    REQUIRE(cfg.aircraft.psdk_link_mode == util::config::PsdkLinkMode::kOnlyUart);
+    REQUIRE(!cfg.aircraft.advanced_features);
+    REQUIRE(cfg.aircraft.uart_device == "/dev/serial0");
+    REQUIRE(cfg.aircraft.release.mount_limit_kg == 3.0);
+}
+
+TEST_CASE("Config: m400 Manifold 3 variant overlay loads") {
+    const auto dir = OverlayManifoldVariant(ConfigRoot() + "/profiles/m400",
+                                            "m400manifold");
+    const auto cfg = util::config::LoadAll(dir.string());
+    REQUIRE(cfg.aircraft.psdk_platform == util::config::PsdkPlatform::kManifold3);
+    REQUIRE(cfg.aircraft.psdk_link_mode == util::config::PsdkLinkMode::kOnlyUsbBulk);
+    REQUIRE(cfg.aircraft.advanced_features);
+    REQUIRE(cfg.aircraft.release.kit == "czi_th4");
 }
 
 TEST_CASE("Config: overweight payload rejected and names the payload") {
@@ -188,10 +221,49 @@ TEST_CASE("Config: shipped profiles carry the expected auth_chip setting") {
 }
 
 TEST_CASE("Config: auth_chip enabled on manifold3 is rejected") {
-    const auto dir = MutateProfile(ConfigRoot() + "/profiles/m400", "m400chip",
-                                   "aircraft.yaml", "enabled: false", "enabled: true");
+    const auto dir = MutateProfile(
+        OverlayManifoldVariant(ConfigRoot() + "/profiles/m400", "m400chipbase")
+            .string(),
+        "m400chip", "aircraft.yaml", "enabled: false", "enabled: true");
     REQUIRE(LoadFailsWith(dir, "auth_chip"));
     REQUIRE(LoadFailsWith(dir, "anifold"));
+}
+
+TEST_CASE("Config: auth_chip enabled on the generic m400 build is rejected") {
+    // the shipped m400 profile runs on a generic computer — on the M400 the
+    // certified chip lives inside DJI's E-Port V2 coaxial cable.
+    const auto dir = MutateProfile(ConfigRoot() + "/profiles/m400", "m400chipgen",
+                                   "aircraft.yaml", "enabled: false", "enabled: true");
+    REQUIRE(LoadFailsWith(dir, "auth_chip"));
+    REQUIRE(LoadFailsWith(dir, "E-Port V2"));
+}
+
+TEST_CASE("Config: only_usb_bulk on the generic m400 build is rejected") {
+    const auto dir = MutateProfile(ConfigRoot() + "/profiles/m400", "m400bulk",
+                                   "aircraft.yaml", "psdk_link_mode: \"only_uart\"",
+                                   "psdk_link_mode: \"only_usb_bulk\"");
+    REQUIRE(LoadFailsWith(dir, "manifold3"));
+}
+
+TEST_CASE("Config: mount limit nets the kit weight against every payload") {
+    // flotation_device_2_5kg at 2.9 kg + 0.32 kg kit = 3.22 > 3.0 limit
+    const auto dir = MutateProfile(ConfigRoot() + "/profiles/m400", "mountlimit",
+                                   "payloads.yaml", "mass_kg: 2.5", "mass_kg: 2.9");
+    REQUIRE(LoadFailsWith(dir, "flotation_device_2_5kg"));
+    REQUIRE(LoadFailsWith(dir, "mount_limit_kg"));
+
+    // the same payload fits when the kit is screw-locked (6.0 kg limit)
+    auto dir2 = MutateProfile(dir.string(), "mountlimit6", "aircraft.yaml",
+                              "mount_limit_kg: 3.0", "mount_limit_kg: 6.0");
+    const auto cfg = util::config::LoadAll(dir2.string());
+    REQUIRE(cfg.aircraft.release.mount_limit_kg == 6.0);
+}
+
+TEST_CASE("Config: negative mount_limit_kg is rejected") {
+    const auto dir = MutateProfile(ConfigRoot() + "/profiles/m400", "negmount",
+                                   "aircraft.yaml", "mount_limit_kg: 3.0",
+                                   "mount_limit_kg: -1.0");
+    REQUIRE(LoadFailsWith(dir, "mount_limit_kg"));
 }
 
 TEST_CASE("Config: auth_chip enabled with an empty i2c_device is rejected") {

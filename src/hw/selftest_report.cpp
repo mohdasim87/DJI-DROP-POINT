@@ -1,6 +1,7 @@
 // hw/selftest_report.cpp — see header.
 #include "selftest_report.h"
 
+#include <algorithm>
 #include <iomanip>
 #include <sstream>
 
@@ -22,6 +23,17 @@ const char* RtkName(hal::RtkFixStatus s) {
         case hal::RtkFixStatus::kFloat: return "float";
         default: return "none";
     }
+}
+
+const char* LinkModeName(util::config::PsdkLinkMode m) {
+    switch (m) {
+        case util::config::PsdkLinkMode::kOnlyUart: return "only_uart";
+        case util::config::PsdkLinkMode::kUartAndUsbBulk: return "uart_and_usb_bulk";
+        case util::config::PsdkLinkMode::kUartAndNetwork: return "uart_and_network";
+        case util::config::PsdkLinkMode::kOnlyUsbBulk: return "only_usb_bulk";
+        case util::config::PsdkLinkMode::kOnlyNetwork: return "only_network";
+    }
+    return "unknown";
 }
 
 }  // namespace
@@ -81,6 +93,47 @@ std::string BuildSelftestReport(const SelftestFacts& in, bool* had_fail) {
         Line(os, "WARN",
              "no release.kit set — set release.kit in aircraft.yaml so the kit is "
              "checked against this aircraft (see docs/DROP-KITS.md)");
+    }
+
+    if (cfg.aircraft.psdk_platform == util::config::PsdkPlatform::kManifold3) {
+        Line(os, "INFO",
+             std::string("companion computer: DJI Manifold 3, aircraft link ") +
+                 LinkModeName(cfg.aircraft.psdk_link_mode));
+    } else {
+        std::ostringstream link_ss;
+        link_ss << "companion computer: generic Linux, aircraft link "
+                << LinkModeName(cfg.aircraft.psdk_link_mode) << " on "
+                << cfg.aircraft.uart_device << " (USB id " << std::hex
+                << std::setfill('0') << std::setw(4) << std::nouppercase
+                << cfg.aircraft.uart_usb_vid << ":" << std::setw(4)
+                << cfg.aircraft.uart_usb_pid << ")";
+        Line(os, "INFO", link_ss.str());
+        if (!in.link &&
+            cfg.aircraft.psdk_link_mode == util::config::PsdkLinkMode::kOnlyUart &&
+            !in.uart_node_present) {
+            Line(os, "WARN", "aircraft link device " + cfg.aircraft.uart_device +
+                                 " not present (expected on the companion "
+                                 "computer, not on this machine)");
+        }
+    }
+
+    if (cfg.aircraft.release.mount_limit_kg > 0.0) {
+        const util::DropKit* kit = cfg.aircraft.release.kit.empty()
+                                       ? nullptr
+                                       : util::FindDropKit(cfg.aircraft.release.kit);
+        const double kit_weight = kit != nullptr ? kit->weight_kg : 0.0;
+        double heaviest = 0.0;
+        for (const auto& p : cfg.payloads) {
+            heaviest = std::max(heaviest, p.mass_kg);
+        }
+        const double margin =
+            cfg.aircraft.release.mount_limit_kg - kit_weight - heaviest;
+        std::ostringstream mount_ss;
+        mount_ss << std::fixed << std::setprecision(3)
+                 << "kit mount limit " << cfg.aircraft.release.mount_limit_kg
+                 << " kg covers the kit plus everything on its hooks at once; "
+                    "heaviest single payload leaves " << margin << " kg";
+        Line(os, "INFO", mount_ss.str());
     }
 
     for (const auto& p : cfg.payloads) {
@@ -221,6 +274,10 @@ std::string BuildSelftestReport(const SelftestFacts& in, bool* had_fail) {
         } else {
             Line(os, "WARN", "laser rangefinder configured but camera manager unavailable");
         }
+    } else if (!cfg.aircraft.advanced_features) {
+        Line(os, "INFO",
+             "laser rangefinder: not open to this computer on this aircraft — "
+             "target height comes from terrain data");
     } else {
         Line(os, "INFO", "laser rangefinder: not configured for this aircraft");
     }

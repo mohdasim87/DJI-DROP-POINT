@@ -8,7 +8,7 @@ test with empty hooks before the first operational drop.
 
 | Aircraft | CZI kit | Can DropPoint trigger the drop itself? | How it works |
 |---|---|---|---|
-| Matrice 400 | TH4 V2/V3 (SkyPort) | **Yes, in principle** — through the PSDK Widget Manager | DropPoint presses the kit's own drop widget in software and can read its state back |
+| Matrice 400 | TH4 V2/V3 (SkyPort) | **Yes, in principle** — through the PSDK Widget Manager, from the Raspberry Pi build as well as from a Manifold 3 | DropPoint presses the kit's own drop widget in software and can read its state back |
 | Matrice 4T | TH2 (light-triggered) | **No** | Operator switches the aircraft's bottom auxiliary light on in DJI Pilot 2; DropPoint gives guidance and the countdown |
 | Matrice 4T | FT4-P (PSDK, E-Port) | **No** | Operator presses the kit's widget in DJI Pilot 2; DropPoint gives guidance and the countdown |
 
@@ -27,7 +27,10 @@ The one exception is the **Widget Manager** (`dji_widget_manager.h`):
   widget on that payload, exactly as an operator press would.
 
 DJI's documentation states this is supported **only on the Matrice 400** and
-only from a Linux PSDK device. The Matrice 4T has no equivalent, and the CZI
+only from a Linux PSDK device — a Manifold 3 is not required; the shipped
+Raspberry Pi build qualifies too. Confirm that on the bench with
+`droppoint --probe-widgets` before relying on it. The Matrice 4T has no
+equivalent, and the CZI
 TH2 is not a PSDK payload at all: it is a photoresistor that fires when the
 aircraft's bottom auxiliary light has been on for more than 200 ms (first
 switch-on releases hook 1, the next releases hook 2).
@@ -76,13 +79,21 @@ position the kit reports on a SkyPort V3 adapter.
 
 ## Weight
 
-- **Matrice 4T:** DJI's maximum payload is 200 g. A TH2 is 70 g and a
-  Manifold 3 is 120 g, which leaves 10 g. With a light companion computer
-  (about 40 g with cabling) and a TH2 there is roughly 90 g for the payload.
-  CZI quotes 500 g per hook; that exceeds DJI's limit and is outside what
-  DropPoint's shipped profile allows.
-- **Matrice 400:** 6 kg maximum payload. H30T (920 g) + Manifold 3 (120 g) +
-  TH4 (320 g) leaves about 4.4 kg.
+- **Matrice 4T:** DJI's maximum payload is 200 g. A TH2 is 70 g and a light
+  companion computer about 40 g with cabling, which leaves roughly 90 g for
+  the payload. CZI quotes 500 g per hook; that exceeds DJI's limit and is
+  outside what DropPoint's shipped profile allows.
+- **Matrice 400:** 6 kg maximum payload. H30T (920 g) + a Raspberry Pi, the
+  E-Port V2 board, mounts and cabling (about 310 g) + TH4 (320 g) leaves
+  about 4.45 kg.
 
-`aircraft.yaml` carries `max_payload_kg` and `onboard_equipment_kg`; DropPoint
-refuses to start if a payload profile would exceed the margin.
+The drop kit also hangs from a gimbal connector with its own limit, covering
+the kit plus everything on its hooks at once: single downward 1.4 kg, dual
+downward 0.95 kg per mount, third gimbal connector 3 kg quick-release or
+6 kg screw-locked. `release.mount_limit_kg` in `aircraft.yaml` (shipped
+`3.0` on the Matrice 400) enforces that per connector — for drop loads above
+about 0.6 kg with the TH4 that means the third gimbal connector.
+
+`aircraft.yaml` carries `max_payload_kg`, `onboard_equipment_kg` and
+`release.mount_limit_kg`; DropPoint refuses to start if a payload profile
+would exceed either margin.

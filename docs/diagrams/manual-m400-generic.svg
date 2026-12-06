@@ -28,18 +28,18 @@
   <text class="sub" x="310" y="223" text-anchor="middle">inside the cable</text>
 
   <!-- ===================== E-Port V2 dev board ===================== -->
-  <rect class="box" x="380" y="70" width="250" height="240" rx="10"/>
-  <text class="title" x="505" y="105" text-anchor="middle">E-Port V2</text>
-  <text class="title" x="505" y="128" text-anchor="middle">Development board</text>
-  <text class="sub" x="505" y="155" text-anchor="middle">USB toggle → external</text>
-  <text class="sub" x="505" y="174" text-anchor="middle">USB port</text>
-  <rect x="565" y="195" width="65" height="30" rx="6" fill="#ffffff" stroke="#3d5a80" stroke-width="2"/>
-  <text class="sub" x="597" y="215" text-anchor="middle">USB out</text>
+  <rect class="box" x="380" y="70" width="290" height="240" rx="10"/>
+  <text class="title" x="525" y="105" text-anchor="middle">E-Port V2</text>
+  <text class="title" x="525" y="128" text-anchor="middle">Development board</text>
+  <text class="sub" x="525" y="152" text-anchor="middle">SWITCH → EXPAND</text>
+  <text class="sub" x="525" y="172" text-anchor="middle">ENABLE → ON</text>
+  <rect x="595" y="195" width="65" height="30" rx="6" fill="#ffffff" stroke="#3d5a80" stroke-width="2"/>
+  <text class="sub" x="627" y="215" text-anchor="middle">USB out</text>
   <text class="port" x="505" y="258" text-anchor="middle">5 V XT30 output</text>
   <circle cx="505" cy="275" r="5" fill="#c1121f"/>
 
   <!-- USB link board -> TTL -->
-  <line x1="630" y1="210" x2="680" y2="210" stroke="#1d6fd1" stroke-width="3.5"/>
+  <line x1="670" y1="210" x2="680" y2="210" stroke="#1d6fd1" stroke-width="3.5"/>
   <polygon points="680,210 666,204 666,216" fill="#1d6fd1"/>
 
   <!-- ===================== USB-to-TTL ===================== -->
