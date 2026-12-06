@@ -38,6 +38,19 @@ Build 3 is optional — it adds laser-ranged target height and countdown
 sound and vibration on the controller. A Manifold 3 is not practical on
 the Matrice 4T: it weighs 120 g of the aircraft's 200 g payload allowance.
 
+Which computer:
+
+| Computer | Works with DropPoint | Notes |
+|---|---|---|
+| Raspberry Pi Zero 2 W | Yes | Lowest cost and lightest (about 11 g); the reference computer for the Matrice 4T build |
+| Raspberry Pi 4 Model B | Yes | The board DJI's own E-Port V2 guide uses |
+| Raspberry Pi 5 | Yes | Header serial port is `/dev/ttyAMA0` (see 6.1); needs a 5 V supply of at least 3 A |
+| Other 64-bit ARM Linux boards (for example Orange Pi Zero 2W, Radxa Zero 3W) | Yes, with a bench check | Needs 64-bit ARM Linux with glibc 2.31 or newer and a 3.3 V UART; confirm the link on the bench before relying on it |
+| x86 mini PC | No | The packages are for 64-bit ARM only |
+| DJI Manifold 3 | Yes (Matrice 400, optional) | Adds laser-ranged target height; chapter 7 |
+
+Any board in the table marked Yes runs the same package.
+
 ## 3. Shopping list
 
 Buy the drop kit from chapter 5 of the How-To guide ("Compatible drop kits").
@@ -62,7 +75,7 @@ Buy the drop kit from chapter 5 of the How-To guide ("Compatible drop kits").
 | Zenmuse H30 or H30T | 1 | Camera and gimbal |
 | DJI E-Port V2 Development Kit with E-Port V2 coaxial cable | 1 | The certified chip is built into DJI's coaxial cable. The board gives USB and 5 V / 12 V power on XT30 connectors |
 | Link to the computer — ONE of the two options in 6.3 | 1 | USB-to-TTL serial module (FT232 or CP2102, 3.3 V) + jumper wires + XT30 pigtail — OR a USB data cable from the board's USB port to the Pi's device port (Pi Zero 2 W micro-USB data port, Pi 4/5 USB-C) |
-| Raspberry Pi (Zero 2 W, 4 or 5) or similar | 1 | ARM64 Linux, glibc 2.31 or newer |
+| Raspberry Pi 5, 4 or Zero 2 W, or another 64-bit ARM Linux board (see chapter 2) | 1 | glibc 2.31 or newer |
 | microSD card | 1 | For the computer's operating system |
 | Drop kit | 1 | CZI TH4 V3, JZ PTS4, JZ UT4A, JZ PL10, DroMight Talon or Cybowindow 4-hook |
 | Gimbal connector the drop kit hangs from | 1 | single downward 1.4 kg, dual downward 0.95 kg per mount, third gimbal connector 3 kg quick-release / 6 kg screw-locked — kit plus everything on its hooks; for drop loads above about 0.6 kg with the TH4 that means the third gimbal connector |
@@ -237,16 +250,25 @@ Each telemetry topic should be listed as acquired. Record the result.
 
 ### 6.1 Prepare the Raspberry Pi
 
-Prepare the Pi as in 5.1, with one difference: the `dtparam=i2c_arm=on`
-line is not needed — the certified chip is inside DJI's E-Port V2 coaxial
-cable, so nothing is wired to the I2C bus on this build.
+**Raspberry Pi Zero 2 W or Pi 4:** prepare the Pi as in 5.1, with one
+difference: the `dtparam=i2c_arm=on` line is not needed — the certified
+chip is inside DJI's E-Port V2 coaxial cable, so nothing is wired to the
+I2C bus on this build.
+
+**Raspberry Pi 5:** the header UART is different on this board.
+
+1. Edit `/boot/firmware/config.txt`: under `[all]` add only
+   `dtparam=uart0=on` — do **not** add `enable_uart=1` or
+   `dtoverlay=disable-bt` (they are not needed on a Pi 5).
+2. `sudo raspi-config` → Interface Options → Serial Port: login shell over
+   serial **No**, serial hardware enabled **Yes**.
+3. Reboot and check `/dev/ttyAMA0` exists. On a Pi 5 `/dev/serial0` is the
+   3-pin debug connector, not the header pins — do not use it.
 
 ### 6.2 Fit the hardware
 
-1. Fit the Zenmuse H30T on the downward gimbal connector, as its maker
-   instructs.
-2. Fit the drop kit on a gimbal connector within its load limit — the limit
-   covers the kit plus everything on its hooks at once:
+DJI's load limits per gimbal connector — the limit covers the kit plus
+everything on its hooks at once:
 
 | Connector | Load limit |
 |---|---|
@@ -255,6 +277,9 @@ cable, so nothing is wired to the I2C bus on this build.
 | Third gimbal connector, quick-release | 3 kg |
 | Third gimbal connector, screw-locked | 6 kg |
 
+1. Fit the Zenmuse H30T on the downward gimbal connector, as its maker
+   instructs.
+2. Fit the drop kit on a gimbal connector within the load table above.
    For drop loads above about 0.6 kg with the CZI TH4 that means the third
    gimbal connector.
 3. Plug the E-Port V2 coaxial cable from a free aircraft E-Port V2 port —
@@ -283,7 +308,8 @@ side to the Pi:
 | GND | GND | 6 |
 
 Power the Pi from the board's 5 V XT30 output (pins 2 and 6 on the Pi).
-Measure it first.
+Measure it first — on a Raspberry Pi 5 use this only if the output holds
+5 V under load: the Pi 5 wants a supply of at least 3 A.
 
 **Option B — direct USB cable (USB VCOM)**
 
@@ -302,7 +328,9 @@ ls /dev/ttyGS0
 
 4. The cable also powers the Pi — do not also feed 5 V from the XT30.
 
-Option B suits the Pi Zero 2 W best: one cable does data and power.
+Option B suits the Pi Zero 2 W best: one cable does data and power. A
+Raspberry Pi 5 needs more current than a USB data port normally supplies —
+use Option A on a Pi 5.
 
 ### 6.4 Install and configure
 
@@ -323,7 +351,7 @@ sudo dpkg -i droppoint-m400_<version>_arm64.deb
 | `release.kit` | Your kit (shipped default `czi_th4`) |
 | `release.mount_limit_kg` | The connector's limit from the table in 6.2 (shipped default `3.0`) |
 | `uart_usb_vid`, `uart_usb_pid` | CP2102 adapter: `0x10C4`, `0xEA60`. Option B: `0x2CA3`, `0xF002` |
-| `uart_device` | Option B only: `/dev/ttyGS0` (Option A leaves `/dev/serial0`) |
+| `uart_device` | Option A on a Raspberry Pi 5: `/dev/ttyAMA0`. Option B: `/dev/ttyGS0`. Otherwise leave `/dev/serial0` |
 
 ### 6.5 Self-test, bind and full self-test
 
@@ -488,6 +516,7 @@ Stop and resolve anything that does not behave as described.
 | E-Port kit has no power | Coaxial USB-C cable reversed, or dip switch off | Flip one cable end; set the dip switch ON |
 | Self-test: `required subscription topic <name> MISSING` | Link not up, wrong `uart_device`, TX and RX not crossed | Check wiring table and `uart_device` |
 | No link on the Matrice 400 | Board SWITCH not on EXPAND, or `uart_usb_vid`/`uart_usb_pid` do not match the adapter — or the direct-USB service is not running | Set SWITCH to EXPAND; match the adapter ids (chapter 6.4); `systemctl status droppoint-usb-gadget` |
+| No link on a Raspberry Pi 5 | `uart_device` still set to `/dev/serial0` — that is the Pi 5's debug connector | Set `uart_device` to `/dev/ttyAMA0`; the self-test prints a warning for exactly this |
 | Service will not start: aircraft model mismatch | Wrong package or profile for this aircraft | Install the package for your aircraft |
 | Refuses to start: payload exceeds max_payload_kg | Build is too heavy for that payload | Lighten the build or remove that payload profile |
 | `XX HOLD - NO WIND ESTIMATE, HOVER 5 S` | Not hovered long enough | Hold a steady hover for 5 seconds |

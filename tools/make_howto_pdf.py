@@ -81,6 +81,7 @@ def main() -> int:
 
     print("[4/9] ARM64 install transcripts (CI artifacts)")
     transcript_build_ids = set()
+    selftest_from_arm64 = set()
     for profile in ("m4t", "m400"):
         log = Path(args.install_logs) / "install-logs" / f"install-{profile}.log"
         m = re.search(r"droppoint\s+\S+\s+\(build\s+([^\s)]+)\)", read(log))
@@ -93,6 +94,21 @@ def main() -> int:
         term_image(f"arm64v8/ubuntu:20.04 — reinstall (upgrade) + dpkg -r "
                    f"({profile})", upgrade_part,
                    shots / f"s6-{profile}-upgrade.png", max_rows=30)
+        # The packaged binary's own self-test, sliced from the install log:
+        # it reports lines the reduced sim self-test does not (link device,
+        # mount limit), so this capture comes from the shipped build too.
+        log_lines = read(log).split("\n")
+        st = next((i for i, l in enumerate(log_lines)
+                   if "--selftest --no-link" in l), None)
+        if st is not None:
+            end = next((i for i in range(st + 1, len(log_lines))
+                        if log_lines[i].startswith("+ ")), len(log_lines))
+            tag = "a" if profile == "m4t" else "b"
+            term_image(f"arm64v8/ubuntu:20.04 — droppoint --selftest "
+                       f"--no-link ({profile})",
+                       "\n".join(log_lines[st:end]),
+                       shots / f"s5{tag}-selftest-{profile}.png")
+            selftest_from_arm64.add(profile)
 
     print("[5/9] bench dashboard (real UI capture)")
     dash = (REPO / "tools/dashboard/index.html").resolve()
@@ -180,7 +196,7 @@ def main() -> int:
         <tr><td>Matrice 4T — generic Linux companion (E-Port, UART)</td>
             <td><code>{html.escape(m4t_deb)}</code></td>
             <td><code>dpkg -i</code>, files under <code>/opt/droppoint</code></td></tr>
-        <tr><td>Matrice 400 — <b>Raspberry Pi</b> or other Linux computer (E-Port V2 Development Kit) — the default</td>
+        <tr><td>Matrice 400 — <b>Raspberry Pi 5, 4 or Zero 2 W</b>, or another 64-bit ARM Linux board (E-Port V2 Development Kit; x86 not supported) — the default</td>
             <td><code>{html.escape(m400_deb)}</code></td>
             <td><code>dpkg -i</code></td></tr>
         <tr><td>Matrice 400 — <b>Manifold 3</b> (optional — adds laser-ranged target height)</td>
@@ -272,11 +288,17 @@ def main() -> int:
     B(img("s4-sim-crosswind.png", "Real capture — --sim crosswind-5ms: an "
           "AUTO run-in in a 5 m/s crosswind — predicted miss 0.34 m, true "
           "miss 0.74 m."))
-    B(img("s5a-selftest-m4t.png", "Real capture — --selftest --config "
-          "config/profiles/m4t: the no-hardware self-test for the Matrice 4T "
-          "profile."))
-    B(img("s5b-selftest-m400.png", "Real capture — the same self-test for "
-          "the Matrice 400 profile."))
+    B(img("s5a-selftest-m4t.png", "Real capture — "
+          + ("the installed package's --selftest --no-link on ARM64 "
+             "(Matrice 4T profile)"
+             if "m4t" in selftest_from_arm64 else
+             "--selftest --config config/profiles/m4t: the no-hardware "
+             "self-test for the Matrice 4T profile") + "."))
+    B(img("s5b-selftest-m400.png", "Real capture — "
+          + ("the same self-test on the installed Matrice 400 package "
+             "(Raspberry Pi build)"
+             if "m400" in selftest_from_arm64 else
+             "the same self-test for the Matrice 400 profile") + "."))
     B(img("s10-list-kits.png", "Real capture — droppoint_sim_main.exe "
           "--list-kits: the built-in drop-kit catalogue the config is "
           "checked against (same list as section 5)."))

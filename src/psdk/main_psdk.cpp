@@ -215,6 +215,21 @@ bool SaveSelftestReport(const std::string& log_dir, const std::string& report,
     return true;
 }
 
+std::string ReadBoardModel() {
+    std::ifstream f("/sys/firmware/devicetree/base/model", std::ios::binary);
+    if (!f) return {};
+    std::ostringstream ss;
+    ss << f.rdbuf();
+    std::string clean;
+    for (const char c : ss.str()) {
+        if (c != '\0') clean.push_back(c);  // devicetree model is NUL-terminated
+    }
+    const auto first = clean.find_first_not_of(" \t\r\n");
+    const auto last = clean.find_last_not_of(" \t\r\n");
+    if (first == std::string::npos) return {};
+    return clean.substr(first, last - first + 1);
+}
+
 T_DjiUserInfo MakeUserInfo(const droppoint::psdk::Credentials& creds) {
     T_DjiUserInfo info{};
     auto copy = [](char* dst, std::size_t cap, const std::string& src, const char* field) {
@@ -625,6 +640,7 @@ int main(int argc, char** argv) {
                 cfg.aircraft.auth_chip.enabled &&
                 fs::exists(cfg.aircraft.auth_chip.reset_gpio_chip);
             si.uart_node_present = fs::exists(cfg.aircraft.uart_device);
+            si.board_model = ReadBoardModel();
             si.license_text = LicenseStatusText(license_status) + " (device " +
                               license_status.device_code + ")";
             si.license_expired = !LicenseAllowsArming(license_status);
@@ -773,6 +789,7 @@ int main(int argc, char** argv) {
                 cfg.aircraft.auth_chip.enabled &&
                 fs::exists(cfg.aircraft.auth_chip.reset_gpio_chip);
             si.uart_node_present = fs::exists(cfg.aircraft.uart_device);
+            si.board_model = ReadBoardModel();
             si.license_text = LicenseStatusText(license_status) + " (device " +
                               license_status.device_code + ")";
             si.license_expired = !LicenseAllowsArming(license_status);

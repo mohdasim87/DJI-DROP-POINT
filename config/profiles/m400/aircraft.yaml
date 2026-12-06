@@ -53,6 +53,7 @@ liveview_marker: false     # liveview impact markers — enable only once verifi
 #   FT232 adapter                          0x0403/0x6001 + /dev/serial0
 #   CP2102 adapter                         0x10C4/0xEA60 + /dev/serial0
 #   direct USB cable (droppoint-usb-gadget) 0x2CA3/0xF002 + /dev/ttyGS0
+#   Raspberry Pi 5 with an adapter: /dev/ttyAMA0 (serial0 is its debug connector)
 uart_device: "/dev/serial0"
 uart_usb_vid: 0x0403
 uart_usb_pid: 0x6001

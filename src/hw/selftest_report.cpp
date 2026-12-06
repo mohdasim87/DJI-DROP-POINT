@@ -108,6 +108,19 @@ std::string BuildSelftestReport(const SelftestFacts& in, bool* had_fail) {
                 << cfg.aircraft.uart_usb_vid << ":" << std::setw(4)
                 << cfg.aircraft.uart_usb_pid << ")";
         Line(os, "INFO", link_ss.str());
+        if (!in.board_model.empty()) {
+            Line(os, "INFO", "board: " + in.board_model);
+        }
+        if (cfg.aircraft.psdk_link_mode ==
+                util::config::PsdkLinkMode::kOnlyUart &&
+            cfg.aircraft.uart_device == "/dev/serial0" &&
+            (in.board_model.find("Raspberry Pi 5") != std::string::npos ||
+             in.board_model.find("Compute Module 5") != std::string::npos)) {
+            Line(os, "WARN",
+                 "Raspberry Pi 5: /dev/serial0 is the debug connector, not "
+                 "header pins 8 and 10 — set uart_device to /dev/ttyAMA0 for "
+                 "the USB-to-TTL link");
+        }
         if (!in.link &&
             cfg.aircraft.psdk_link_mode == util::config::PsdkLinkMode::kOnlyUart &&
             !in.uart_node_present) {

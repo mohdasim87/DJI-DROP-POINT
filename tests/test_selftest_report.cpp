@@ -379,3 +379,78 @@ TEST_CASE("SelftestReport: rangefinder wording per permission, with link") {
                 std::string::npos);
     }
 }
+
+TEST_CASE("SelftestReport: Raspberry Pi 5 serial0 warning and board line") {
+    const auto base_cfg = config::LoadAll(ConfigRoot() + "/profiles/m400");
+    {
+        // Pi 5 left on /dev/serial0 -> board line + the ttyAMA0 WARN
+        auto cfg = base_cfg;
+        auto f = NoLinkFacts(cfg);
+        f.credentials_parsed = true;
+        f.uart_node_present = true;  // suppress the device-absent WARN
+        f.board_model = "Raspberry Pi 5 Model B Rev 1.0";
+        bool had_fail = false;
+        const std::string r = BuildSelftestReport(f, &had_fail);
+        REQUIRE(r.find("[INFO] board: Raspberry Pi 5 Model B Rev 1.0") !=
+                std::string::npos);
+        REQUIRE(r.find("[WARN] Raspberry Pi 5: /dev/serial0 is the debug "
+                       "connector, not header pins 8 and 10 — set uart_device "
+                       "to /dev/ttyAMA0 for the USB-to-TTL link") !=
+                std::string::npos);
+        REQUIRE(!had_fail);
+    }
+    {
+        // Pi 5 already on /dev/ttyAMA0 -> board line, no WARN
+        auto cfg = base_cfg;
+        cfg.aircraft.uart_device = "/dev/ttyAMA0";
+        auto f = NoLinkFacts(cfg);
+        f.credentials_parsed = true;
+        f.uart_node_present = true;
+        f.board_model = "Raspberry Pi 5 Model B Rev 1.0";
+        bool had_fail = false;
+        const std::string r = BuildSelftestReport(f, &had_fail);
+        REQUIRE(r.find("[INFO] board: Raspberry Pi 5 Model B Rev 1.0") !=
+                std::string::npos);
+        REQUIRE(r.find("Raspberry Pi 5: /dev/serial0") == std::string::npos);
+        REQUIRE(!had_fail);
+    }
+    {
+        // Pi 4 on /dev/serial0 is correct -> board line, no WARN
+        auto cfg = base_cfg;
+        auto f = NoLinkFacts(cfg);
+        f.credentials_parsed = true;
+        f.uart_node_present = true;
+        f.board_model = "Raspberry Pi 4 Model B Rev 1.4";
+        bool had_fail = false;
+        const std::string r = BuildSelftestReport(f, &had_fail);
+        REQUIRE(r.find("[INFO] board: Raspberry Pi 4 Model B Rev 1.4") !=
+                std::string::npos);
+        REQUIRE(r.find("Raspberry Pi 5: /dev/serial0") == std::string::npos);
+        REQUIRE(!had_fail);
+    }
+    {
+        // unknown board -> neither line
+        auto cfg = base_cfg;
+        auto f = NoLinkFacts(cfg);
+        f.credentials_parsed = true;
+        f.uart_node_present = true;
+        bool had_fail = false;
+        const std::string r = BuildSelftestReport(f, &had_fail);
+        REQUIRE(r.find("[INFO] board:") == std::string::npos);
+        REQUIRE(r.find("Raspberry Pi 5: /dev/serial0") == std::string::npos);
+        REQUIRE(!had_fail);
+    }
+    {
+        // Manifold 3 platform -> neither line even with a Pi 5 model string
+        const auto dir =
+            OverlayManifoldForReport(ConfigRoot() + "/profiles/m400", "pi5mani");
+        const auto cfg = config::LoadAll(dir.string());
+        auto f = NoLinkFacts(cfg);
+        f.credentials_parsed = true;
+        f.board_model = "Raspberry Pi 5 Model B Rev 1.0";
+        bool had_fail = false;
+        const std::string r = BuildSelftestReport(f, &had_fail);
+        REQUIRE(r.find("[INFO] board:") == std::string::npos);
+        REQUIRE(r.find("Raspberry Pi 5: /dev/serial0") == std::string::npos);
+    }
+}

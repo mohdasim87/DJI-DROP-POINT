@@ -406,3 +406,13 @@ connector position actually occupies on a flying aircraft (docs say
 E1+E2 for the dual connector and "E3 or E4" for the third), and whether
 the USB VCOM gadget enumerates reliably through the EXPAND switch on the
 real board.
+
+**Raspberry Pi 5 UART (2026-12-07, Raspberry Pi docs):** on a Pi 5
+`/dev/serial0` is the 3-pin debug connector, NOT the 40-pin header; the
+header UART on GPIO14/15 is `/dev/ttyAMA0`, enabled by
+`dtparam=uart0=on` alone (`enable_uart=1`/`dtoverlay=disable-bt` are not
+needed). The self-test warns when it sees this combination. The Pi 5 also
+wants a 5 V supply of at least 3 A — too much for the E-Port V2 board's
+USB data port, so a Pi 5 uses the USB-to-TTL adapter option. No board has
+been timed for DropPoint's CPU load yet — the Pi Zero 2 W in particular
+should be benchmarked before we call it sufficient on the Matrice 400.
