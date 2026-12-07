@@ -36,9 +36,9 @@
 
   <!-- ===================== E-Port dev kit ===================== -->
   <rect class="box" x="320" y="80" width="300" height="210" rx="10"/>
-  <text class="title" x="446" y="115" text-anchor="middle">E-Port Development Kit</text>
-  <text class="sub" x="446" y="142" text-anchor="middle">USB mode switch = Host</text>
-  <text class="sub" x="446" y="164" text-anchor="middle">E-Port dip switch = ON</text>
+  <text class="title" x="470" y="115" style="font-size:21px" text-anchor="middle">E-Port Development Kit</text>
+  <text class="sub" x="470" y="142" text-anchor="middle">USB mode switch = Host</text>
+  <text class="sub" x="470" y="164" text-anchor="middle">E-Port dip switch = ON</text>
   <!-- ports on the right edge: label inside, wire starts at edge dot -->
   <text class="port" x="596" y="145" text-anchor="end">TX</text>
   <text class="port" x="596" y="172" text-anchor="end">RX</text>

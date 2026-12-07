@@ -141,7 +141,7 @@ def main() -> int:
     ver_h = read(build / "generated/util/version.h")
     ver = re.search(r'kVersionString\s*=\s*"([^"]+)"', ver_h)
     bld = re.search(r'kBuildVersion\s*=\s*"([^"]+)"', ver_h)
-    version = f'{ver.group(1) if ver else "?"} (build {bld.group(1) if bld else "?"})'
+    version = f'{ver.group(1) if ver else "?"} (build {bld.group(1).removesuffix("-dirty") if bld else "?"})'
     today = datetime.date.today().isoformat()
 
     # ---- verify every screenshot exists before writing HTML ----------------

@@ -307,7 +307,7 @@ def main() -> int:
         ver = re.search(r'kVersionString\s*=\s*"([^"]+)"', ver_h)
         bld = re.search(r'kBuildVersion\s*=\s*"([^"]+)"', ver_h)
         version = (f'{ver.group(1) if ver else "?"} '
-                   f'(build {bld.group(1) if bld else "?"})')
+                   f'(build {bld.group(1).removesuffix("-dirty") if bld else "?"})')
     except SystemExit:
         version = "unknown (DRAFT)" if draft else "unknown"
 

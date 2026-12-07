@@ -41,7 +41,7 @@ profile so a running Edge cannot swallow the job):
     --no-first-run --disable-extensions ^
     "--print-to-pdf=D:\DJI Payload\droppoint\docs\DropPoint-Product-Brief.pdf" ^
     --no-pdf-header-footer ^
-    "file:///D:/DJI Payload/droppoint/docs/brief/brief.html"
+    "file:///D:/DJI%20Payload/droppoint/docs/brief/brief.html"
 ```
 
 Customer ZIPs (`dist/DropPoint-Customer_<version>.zip` plus the two

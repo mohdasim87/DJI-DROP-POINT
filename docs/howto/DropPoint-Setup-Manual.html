@@ -70,9 +70,9 @@ pre { font-family: Consolas, monospace; font-size: 8.6pt; background: #f6f8fa;
 .blk { overflow: hidden; margin: 0; }
 </style></head><body><div class="page"><div class="titlepage">
         <h1>DropPoint</h1>
-        <div class="sub">Setup manual — hardware, wiring and installation<br>version 0.2.0 (build 46e3e3c-dirty) — 2026-12-07<br>install transcripts captured from CI build 68f70ed</div>
+        <div class="sub">Setup manual — hardware, wiring and installation<br>version 0.2.0 (build 11aae3e) — 2026-12-07<br>install transcripts captured from CI build 11aae3e</div>
         <div class="warn" style="display:inline-block;text-align:left;">
-        Complete the bench test in chapter 11 before the first flight.</div></div></div><div class="page"><div class="pageno">DropPoint Setup Manual — page 2</div><h2>Contents</h2><div class="toc"><div class="t2"><span>1. How it fits together</span><span class="dots"></span><span class="pg">4</span></div><div class="t2"><span>2. Choose your build</span><span class="dots"></span><span class="pg">5</span></div><div class="t2"><span>3. Shopping list</span><span class="dots"></span><span class="pg">6</span></div><div class="t3"><span>Build 1 — Matrice 4T</span><span class="dots"></span><span class="pg">6</span></div><div class="t3"><span>Build 2 — Matrice 400 with a Raspberry Pi</span><span class="dots"></span><span class="pg">7</span></div><div class="t3"><span>Build 3 — Matrice 400 with DJI Manifold 3 (optional)</span><span class="dots"></span><span class="pg">7</span></div><div class="t2"><span>4. DJI developer account and credentials</span><span class="dots"></span><span class="pg">8</span></div><div class="t2"><span>5. Build 1 — Matrice 4T</span><span class="dots"></span><span class="pg">9</span></div><div class="t3"><span>5.1 Prepare the Raspberry Pi</span><span class="dots"></span><span class="pg">9</span></div><div class="t3"><span>5.2 Wire the E-Port Development Kit to the Pi</span><span class="dots"></span><span class="pg">9</span></div><div class="t3"><span>5.3 Wire the SDK Certified Chip</span><span class="dots"></span><span class="pg">10</span></div><div class="t3"><span>5.4 Mount and weigh</span><span class="dots"></span><span class="pg">11</span></div><div class="t3"><span>5.5 Install the software</span><span class="dots"></span><span class="pg">11</span></div><div class="t3"><span>5.6 Configure</span><span class="dots"></span><span class="pg">11</span></div><div class="t3"><span>5.7 Power up and bind</span><span class="dots"></span><span class="pg">12</span></div><div class="t2"><span>6. Build 2 — Matrice 400 with a Raspberry Pi</span><span class="dots"></span><span class="pg">13</span></div><div class="t3"><span>6.1 Prepare the Raspberry Pi</span><span class="dots"></span><span class="pg">13</span></div><div class="t3"><span>6.2 Fit the hardware</span><span class="dots"></span><span class="pg">13</span></div><div class="t3"><span>6.3 Connect the computer</span><span class="dots"></span><span class="pg">13</span></div><div class="t3"><span>6.4 Install and configure</span><span class="dots"></span><span class="pg">15</span></div><div class="t3"><span>6.5 Self-test, bind and full self-test</span><span class="dots"></span><span class="pg">15</span></div><div class="t2"><span>7. Build 3 — Matrice 400 with DJI Manifold 3 (optional)</span><span class="dots"></span><span class="pg">16</span></div><div class="t3"><span>7.1 Fit the hardware</span><span class="dots"></span><span class="pg">16</span></div><div class="t3"><span>7.2 Make the install file</span><span class="dots"></span><span class="pg">16</span></div><div class="t3"><span>7.3 Install and start</span><span class="dots"></span><span class="pg">17</span></div><div class="t2"><span>8. Set up the drop kit</span><span class="dots"></span><span class="pg">17</span></div><div class="t2"><span>9. Terrain data</span><span class="dots"></span><span class="pg">18</span></div><div class="t2"><span>10. Controls in DJI Pilot 2</span><span class="dots"></span><span class="pg">18</span></div><div class="t2"><span>11. The DropPoint sight view</span><span class="dots"></span><span class="pg">20</span></div><div class="t2"><span>12. Bench test — before any flight</span><span class="dots"></span><span class="pg">23</span></div><div class="t2"><span>13. First flights and calibration</span><span class="dots"></span><span class="pg">23</span></div><div class="t2"><span>14. Flying a drop</span><span class="dots"></span><span class="pg">23</span></div><div class="t2"><span>15. Troubleshooting</span><span class="dots"></span><span class="pg">25</span></div><div class="t2"><span>16. Upgrades, logs and removal</span><span class="dots"></span><span class="pg">26</span></div></div></div><div class="page"><div class="pageno">DropPoint Setup Manual — page 3</div><h2>Contents (continued)</h2><div class="toc"><div class="t2"><span>17. License</span><span class="dots"></span><span class="pg">26</span></div></div></div><div id="flow" style="display:none"><div class="blk"><h1>DropPoint setup manual</h1><p><strong>Status: current.</strong></p><p>This manual covers installing and setting up DropPoint on the DJI Matrice 4T
+        Complete the bench test in chapter 11 before the first flight.</div></div></div><div class="page"><div class="pageno">DropPoint Setup Manual — page 2</div><h2>Contents</h2><div class="toc"><div class="t2"><span>1. How it fits together</span><span class="dots"></span><span class="pg">4</span></div><div class="t2"><span>2. Choose your build</span><span class="dots"></span><span class="pg">5</span></div><div class="t2"><span>3. Shopping list</span><span class="dots"></span><span class="pg">6</span></div><div class="t3"><span>Build 1 — Matrice 4T</span><span class="dots"></span><span class="pg">6</span></div><div class="t3"><span>Build 2 — Matrice 400 with a Raspberry Pi</span><span class="dots"></span><span class="pg">7</span></div><div class="t3"><span>Build 3 — Matrice 400 with DJI Manifold 3 (optional)</span><span class="dots"></span><span class="pg">7</span></div><div class="t2"><span>4. DJI developer account and credentials</span><span class="dots"></span><span class="pg">8</span></div><div class="t2"><span>5. Build 1 — Matrice 4T</span><span class="dots"></span><span class="pg">9</span></div><div class="t3"><span>5.1 Prepare the Raspberry Pi</span><span class="dots"></span><span class="pg">9</span></div><div class="t3"><span>5.2 Wire the E-Port Development Kit to the Pi</span><span class="dots"></span><span class="pg">9</span></div><div class="t3"><span>5.3 Wire the SDK Certified Chip</span><span class="dots"></span><span class="pg">10</span></div><div class="t3"><span>5.4 Mount and weigh</span><span class="dots"></span><span class="pg">11</span></div><div class="t3"><span>5.5 Install the software</span><span class="dots"></span><span class="pg">11</span></div><div class="t3"><span>5.6 Configure</span><span class="dots"></span><span class="pg">11</span></div><div class="t3"><span>5.7 Power up and bind</span><span class="dots"></span><span class="pg">12</span></div><div class="t2"><span>6. Build 2 — Matrice 400 with a Raspberry Pi</span><span class="dots"></span><span class="pg">13</span></div><div class="t3"><span>6.1 Prepare the Raspberry Pi</span><span class="dots"></span><span class="pg">13</span></div><div class="t3"><span>6.2 Fit the hardware</span><span class="dots"></span><span class="pg">13</span></div><div class="t3"><span>6.3 Connect the computer</span><span class="dots"></span><span class="pg">13</span></div><div class="t3"><span>6.4 Install and configure</span><span class="dots"></span><span class="pg">15</span></div><div class="t3"><span>6.5 Self-test, bind and full self-test</span><span class="dots"></span><span class="pg">15</span></div><div class="t2"><span>7. Build 3 — Matrice 400 with DJI Manifold 3 (optional)</span><span class="dots"></span><span class="pg">16</span></div><div class="t3"><span>7.1 Fit the hardware</span><span class="dots"></span><span class="pg">16</span></div><div class="t3"><span>7.2 Make the install file</span><span class="dots"></span><span class="pg">16</span></div><div class="t3"><span>7.3 Install and start</span><span class="dots"></span><span class="pg">17</span></div><div class="t2"><span>8. Set up the drop kit</span><span class="dots"></span><span class="pg">17</span></div><div class="t2"><span>9. Terrain data</span><span class="dots"></span><span class="pg">18</span></div><div class="t2"><span>10. Controls in DJI Pilot 2</span><span class="dots"></span><span class="pg">18</span></div><div class="t2"><span>11. The DropPoint sight view</span><span class="dots"></span><span class="pg">19</span></div><div class="t2"><span>12. Bench test — before any flight</span><span class="dots"></span><span class="pg">22</span></div><div class="t2"><span>13. First flights and calibration</span><span class="dots"></span><span class="pg">22</span></div><div class="t2"><span>14. Flying a drop</span><span class="dots"></span><span class="pg">22</span></div><div class="t2"><span>15. Troubleshooting</span><span class="dots"></span><span class="pg">24</span></div><div class="t2"><span>16. Upgrades, logs and removal</span><span class="dots"></span><span class="pg">25</span></div></div></div><div class="page"><div class="pageno">DropPoint Setup Manual — page 3</div><h2>Contents (continued)</h2><div class="toc"><div class="t2"><span>17. License</span><span class="dots"></span><span class="pg">25</span></div></div></div><div id="flow" style="display:none"><div class="blk"><h1>DropPoint setup manual</h1><p><strong>Status: current.</strong></p><p>This manual covers installing and setting up DropPoint on the DJI Matrice 4T
 and Matrice 400. Read it fully before ordering parts, and complete the bench
 test in chapter 12 before the first flight.</p></div><div class="blk"><h2>1. How it fits together</h2><p>DropPoint runs on a small Linux computer carried by the aircraft. Nothing is
 installed on the remote controller: DJI Pilot 2 stays in control and shows
@@ -495,21 +495,21 @@ the Pi's micro-USB port marked USB into a USB device for the sight picture
   <path d="M 480 80 L 480 40 L 1000 40 L 1000 60" fill="none" stroke="#b79fd8" stroke-width="5" stroke-linejoin="round"/>
   <circle cx="480" cy="80" r="6" fill="#6a4c93"/>
   <circle cx="1000" cy="60" r="6" fill="#6a4c93"/>
-  <text class="lg" x="505" y="32">USB</text>
-  <text class="lg" x="650" y="30" text-anchor="middle">sight picture + power</text>
-  <text class="lg" x="985" y="32" text-anchor="end">micro-USB marked USB</text>
+  <text class="lg" x="500" y="32">kit USB port</text>
+  <text class="lg" x="995" y="32" text-anchor="end">Pi micro-USB marked USB</text>
+  <text class="lg" x="718" y="66" text-anchor="middle">USB — sight picture + power</text>
 
   <!-- ===================== E-Port dev kit ===================== -->
   <rect class="box" x="320" y="80" width="300" height="210" rx="10"/>
-  <text class="title" x="446" y="115" text-anchor="middle">E-Port Development Kit</text>
-  <text class="sub" x="446" y="142" text-anchor="middle">USB mode switch = Host</text>
-  <text class="sub" x="446" y="164" text-anchor="middle">E-Port dip switch = ON</text>
+  <text class="title" x="470" y="115" style="font-size:21px" text-anchor="middle">E-Port Development Kit</text>
+  <text class="sub" x="470" y="142" text-anchor="middle">USB mode switch = Host</text>
+  <text class="sub" x="470" y="164" text-anchor="middle">E-Port dip switch = ON</text>
   <!-- ports on the right edge: label inside, wire starts at edge dot -->
-  <text class="port" x="596" y="128" text-anchor="end">TX</text>
+  <text class="port" x="596" y="145" text-anchor="end">TX</text>
   <text class="port" x="596" y="172" text-anchor="end">RX</text>
   <text class="port" x="596" y="216" text-anchor="end">GND</text>
   <text class="port" x="596" y="260" text-anchor="end">5 V</text>
-  <circle cx="612" cy="123" r="5" fill="#1d6fd1"/>
+  <circle cx="612" cy="140" r="5" fill="#1d6fd1"/>
   <circle cx="612" cy="167" r="5" fill="#0f9d8f"/>
   <circle cx="612" cy="211" r="5" fill="#222222"/>
   <circle cx="612" cy="255" r="5" fill="#c1121f"/>
@@ -595,7 +595,7 @@ the Pi's micro-USB port marked USB into a USB device for the sight picture
   <text class="sub" x="1000" y="640" text-anchor="middle">— all grounds are common</text>
 
   <!-- ===================== wires: dev kit -> pi ===================== -->
-  <path d="M 617 123 C 735 123, 735 561, 870 561" fill="none" stroke="#1d6fd1" stroke-width="3.5"/>
+  <path d="M 617 140 C 735 140, 735 561, 870 561" fill="none" stroke="#1d6fd1" stroke-width="3.5"/>
   <path d="M 617 167 C 730 167, 730 457, 870 457" fill="none" stroke="#0f9d8f" stroke-width="3.5"/>
   <path d="M 617 211 C 725 211, 725 353, 870 353" fill="none" stroke="#222222" stroke-width="3.5"/>
   <path d="M 617 255 C 720 255, 720 197, 870 197" fill="none" stroke="#c1121f" stroke-width="3.5"/>
@@ -958,13 +958,14 @@ and the sight picture back to Pilot 2.</p></div><div class="blk"><div class="dia
   <!-- single USB cable board -> Pi device port: commands + sight video -->
   <path d="M 670 210 L 860 210" fill="none" stroke="#1d6fd1" stroke-width="4.5"/>
   <polygon points="860,210 844,203 844,217" fill="#1d6fd1"/>
-  <rect x="652" y="155" width="190" height="50" rx="7" fill="#ffffff" stroke="#1d6fd1" stroke-width="1.5"/>
-  <text class="port" x="747" y="176" text-anchor="middle" fill="#1d6fd1">USB (bulk)</text>
-  <text class="sub" x="747" y="196" text-anchor="middle" fill="#1d6fd1">commands + sight video</text>
+  <rect x="676" y="140" width="176" height="68" rx="7" fill="#ffffff" stroke="#1d6fd1" stroke-width="1.5"/>
+  <text class="port" x="764" y="162" text-anchor="middle" fill="#1d6fd1">USB (bulk)</text>
+  <text class="sub" x="764" y="184" text-anchor="middle" fill="#1d6fd1">commands +</text>
+  <text class="sub" x="764" y="204" text-anchor="middle" fill="#1d6fd1">sight video</text>
   <text class="sub" x="745" y="243" text-anchor="middle">data + 5 V power</text>
 
   <!-- ===================== Raspberry Pi ===================== -->
-  <rect class="box pi" x="855" y="60" width="315" height="300" rx="10"/>
+  <rect class="box pi" x="855" y="60" width="315" height="320" rx="10"/>
   <text class="title" x="1012" y="95" text-anchor="middle">Raspberry Pi</text>
   <text class="sub" x="1012" y="117" text-anchor="middle">device port used</text>
 
@@ -972,12 +973,13 @@ and the sight picture back to Pilot 2.</p></div><div class="blk"><div class="dia
   <circle cx="891" cy="158" r="5" fill="#1d6fd1"/>
   <text class="port" x="903" y="163">USB-C / micro-USB data</text>
 
-  <text class="sub" x="1012" y="215" text-anchor="middle">Pi Zero 2 W: micro-USB marked USB</text>
-  <text class="sub" x="1012" y="237" text-anchor="middle">Pi 4 / Pi 5: USB-C port</text>
-  <text class="sub" x="1012" y="278" text-anchor="middle">needs dtoverlay=dwc2,</text>
-  <text class="sub" x="1012" y="300" text-anchor="middle">dr_mode=peripheral</text>
-  <text class="sub" x="1012" y="322" text-anchor="middle">link device: /dev/usb-ffs/bulk1</text>
-  <text class="sub" x="1012" y="344" text-anchor="middle">Pi 5: XT30 power + power blocker</text>
+  <text class="sub" x="1012" y="208" text-anchor="middle">Pi Zero 2 W: port marked USB</text>
+  <text class="sub" x="1012" y="230" text-anchor="middle">Pi 4 / Pi 5: USB-C port</text>
+  <text class="sub" x="1012" y="268" text-anchor="middle">needs dtoverlay=dwc2,</text>
+  <text class="sub" x="1012" y="290" text-anchor="middle">dr_mode=peripheral</text>
+  <text class="sub" x="1012" y="312" text-anchor="middle">link device: /dev/usb-ffs/bulk1</text>
+  <text class="sub" x="1012" y="340" text-anchor="middle">Pi 5: power from the XT30</text>
+  <text class="sub" x="1012" y="362" text-anchor="middle">with a USB power blocker</text>
 
   <!-- legend -->
   <rect x="30" y="330" width="450" height="100" rx="8" fill="#f7f7f7" stroke="#999" stroke-width="1"/>
@@ -1318,7 +1320,7 @@ and says so on screen.</p></div><div class="blk"><h2>10. Controls in DJI Pilot 2
 TARGET, MODE, PAYLOAD, TEMP and SURFACE are on the payload settings page.</p></div><div class="blk"><p>If Pilot 2's custom button settings list DropPoint's controls for your
 controller, map ARM, RELEASE and ABORT to physical buttons — a physical
 button is safer than a touch target in flight. Otherwise use the on-screen
-controls.</p></div><div class="blk newpage"><h2>11. The DropPoint sight view</h2><p>Besides its controls and status text, DropPoint appears in DJI Pilot 2 as
+controls.</p></div><div class="blk"><h2>11. The DropPoint sight view</h2><p>Besides its controls and status text, DropPoint appears in DJI Pilot 2 as
 a <strong>camera view</strong>: the DropPoint sight. Open it the way Pilot 2 switches
 between cameras on the aircraft — the same picker you use for the DJI
 camera. The picture is DropPoint's own; it is not drawn on the DJI
@@ -1342,7 +1344,14 @@ picture Pilot 2 shows.</p></div><div class="blk"><img class="shot" src="screens/
   and an arrow) or <code>WIND CALM</code> / <code>WIND --</code>.</li>
 </ul></div><div class="blk"><p>How to use it: aim the aircraft's own camera at the landing spot, press
 SET TARGET then CONFIRM, then switch to the DropPoint view. Fly so the
-marker sits on the target — when it turns green, drop.</p></div><div class="blk"><p>The marker is a prediction, and a real drop scatters — gusts and payload
+marker sits on the target — when it turns green, drop.</p></div><div class="blk"><p>The window steers from any distance — <code>&gt;&gt; MOVE 40.0m BRG 265</code> — so the
+marker can always be flown onto the target; a far target is guidance, not
+a fault. If RELEASE is pressed while the marker sits more than about 25 m
+off the target on a kit DropPoint triggers itself, nothing is dropped:
+the amber line reads <code>RELEASE REFUSED - MOVE CLOSER TO TARGET</code> for a few
+seconds and the mission stays armed. On a kit the operator triggers by
+hand the RELEASE control only logs the drop and is accepted at any
+distance.</p></div><div class="blk"><p>The marker is a prediction, and a real drop scatters — gusts and payload
 tumbling move the landing point. The circles around the marker show that
 scatter. How tight it is in practice depends on calibrating each payload
 (chapter 13) — uncalibrated payload profiles carry the <code>PAYLOAD PROFILE
@@ -1381,7 +1390,10 @@ payload on the hooks</strong>.</p></div><div class="blk"><ol>
    sits on the target — or follow the steering line, for example
    <code>&gt;&gt; MOVE 4.0m BRG 265</code> — until the marker turns green and the window
    reads <code>&gt;&gt; DROP OK</code>.</li>
-<li>Trigger the drop kit, then press RELEASE to log the drop.</li>
+<li>Trigger the drop kit, then press RELEASE to log the drop. On a kit
+   DropPoint triggers itself, a press while the marker sits more than
+   about 25 m off the target is refused instead — the amber line reads
+   <code>RELEASE REFUSED - MOVE CLOSER TO TARGET</code>; fly closer and press again.</li>
 </ol></div><div class="blk"><img class="shot" src="screens/s9-floating-window.png"><div class="caption">Text exactly as DropPoint sends it; shown here outside DJI Pilot 2.</div></div><div class="blk"><h2>15. Troubleshooting</h2><table>
 <thead>
 <tr>
@@ -1475,6 +1487,11 @@ payload on the hooks</strong>.</p></div><div class="blk"><ol>
 <td>AUTO cannot be selected</td>
 <td>The drop kit is operator-triggered</td>
 <td>Expected; use MANUAL</td>
+</tr>
+<tr>
+<td><code>RELEASE REFUSED - MOVE CLOSER TO TARGET</code> after pressing RELEASE</td>
+<td>Hover drop on a kit DropPoint triggers itself, pressed while the marker was more than about 25 m off the target</td>
+<td>Nothing was dropped; fly the marker onto the target and press again — on operator-triggered kits the press always just logs the drop</td>
 </tr>
 <tr>
 <td><code>XX HOLD - LICENSE EXPIRED - CONTACT VENDOR</code></td>
