@@ -59,6 +59,7 @@ droppoint/
 | Doc | What's in it |
 |---|---|
 | `docs/DropPoint-Setup-Manual.pdf` | Step-by-step setup: shopping list, wiring diagrams, install, configuration, bench test, troubleshooting (source: `docs/SETUP-MANUAL.md`) |
+| `docs/DropPoint-Step-by-Step-Guide.pdf` | One self-contained numbered procedure per build — Matrice 4T, Matrice 400 + Pi, Matrice 400 + Manifold 3 — from the boxes to the first drop (source: `docs/STEP-BY-STEP.md`) |
 | `docs/DropPoint-How-To.pdf` | Illustrated how-to: which package for which drone, install, self-test, simulator, operator controls |
 | `docs/aircraft/M4T.md`, `docs/aircraft/M400.md` | Per-aircraft hardware, weight budget, install and flying steps |
 | `docs/DROP-KITS.md` | Which drop-kit model to buy for each aircraft (JZ, CZI, DroMight, Cybowindow) and the `release.kit` id for each |

@@ -18,6 +18,7 @@ dist/
 *.dpk
 docs/howto/howto.html
 docs/howto/setup-manual.html
+docs/howto/DropPoint-Step-by-Step-Guide.html
 __pycache__/
 license-keys/
 *.lic

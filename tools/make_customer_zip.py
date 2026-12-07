@@ -9,6 +9,7 @@
 #
 # Layout inside the zip:
 #   START-HERE.txt
+#   docs/DropPoint-Step-by-Step-Guide.pdf
 #   docs/DropPoint-Setup-Manual.pdf
 #   docs/DropPoint-How-To.pdf
 #   docs/Compatible-drop-kits.md
@@ -37,10 +38,13 @@ NOTE: nothing installs on the remote controller — DJI Pilot 2 shows
 DropPoint's controls automatically once the payload is bound. All software
 installs on the aircraft's companion computer (or Manifold 3).
 
-1. Pick the chapter for your aircraft in docs/DropPoint-Setup-Manual.pdf:
-     - Matrice 4T ................ chapter 5  (see docs/Matrice-4T-guide.md)
-     - Matrice 400 + Raspberry Pi  chapter 6  (see docs/Matrice-400-guide.md)
-     - Matrice 400 + Manifold 3 .. chapter 7  (optional)
+1. Open docs/DropPoint-Step-by-Step-Guide.pdf and follow the guide for
+   your aircraft, top to bottom:
+     - Matrice 4T ................ Guide A  (see docs/Matrice-4T-guide.md)
+     - Matrice 400 + Raspberry Pi  Guide B  (see docs/Matrice-400-guide.md)
+     - Matrice 400 + Manifold 3 .. Guide C  (optional)
+   docs/DropPoint-Setup-Manual.pdf is the reference version of the same
+   material, with the full shopping lists and background.
 2. Install the matching package from install/:
      - Matrice 4T:    sudo dpkg -i droppoint-m4t_*_arm64.deb
      - Matrice 400:   sudo dpkg -i droppoint-m400_*_arm64.deb
@@ -128,6 +132,8 @@ def main() -> int:
 
     entries = [
         ("START-HERE.txt", START_HERE.encode()),
+        ("docs/DropPoint-Step-by-Step-Guide.pdf",
+         (REPO / "docs/DropPoint-Step-by-Step-Guide.pdf").read_bytes()),
         ("docs/DropPoint-Setup-Manual.pdf",
          (REPO / "docs/DropPoint-Setup-Manual.pdf").read_bytes()),
         ("docs/DropPoint-Product-Brief.pdf",

@@ -41,9 +41,44 @@ DIAGRAMS = REPO / "docs" / "diagrams"
 # chapters that must open on a fresh page (per the layout spec)
 NEWPAGE_CHAPTERS = {5, 6, 7, 11}
 FOOTER = "DropPoint Setup Manual"
+# TOC rows are est. 8.1 mm (h2) / 6.5 mm (h3); ~245 mm fits under the heading
+TOC_ROW_MM = {2: 8.1, 3: 6.5}
+TOC_PAGE_MM = 252.0
 
 
-def manual_blocks(md_text: str, media_for) -> list:
+def toc_page_count(entries: list) -> int:
+    """How many pages the TOC needs for these heading entries."""
+    pages, used = 1, 0.0
+    for level, _, _ in entries:
+        used += TOC_ROW_MM.get(level, 6.5)
+        if used > TOC_PAGE_MM:
+            pages += 1
+            used = TOC_ROW_MM.get(level, 6.5)
+    return pages
+
+
+def check_verbatim(src_md: str, ref_md: str, src_label: str, ref_label: str):
+    """Every fenced code block in src must appear verbatim as a fenced code
+    block in ref, and every backticked inline span must occur in ref — the
+    step-by-step guide may carry no command, path or setting the reviewed
+    manual does not contain."""
+    fence = re.compile(r"^```[^\n]*\n(.*?)^```[ \t]*$", re.M | re.S)
+    ref_blocks = set(fence.findall(ref_md))
+    blocks = fence.findall(src_md)
+    for b in blocks:
+        if b not in ref_blocks:
+            sys.exit(f"error: fenced code block in {src_label} is not verbatim "
+                     f"from {ref_label}:\n{b}")
+    spans = sorted(set(re.findall(r"`([^`\n]+)`", src_md)))
+    missing = [s for s in spans if s not in ref_md]
+    if missing:
+        sys.exit(f"error: inline code in {src_label} not found in "
+                 f"{ref_label}: {missing}")
+    print(f"    verbatim check vs {ref_label}: {len(blocks)} fenced blocks, "
+          f"{len(spans)} inline spans — all present")
+
+
+def manual_blocks(md_text: str, media_for, label="SETUP-MANUAL.md") -> list:
     """Markdown -> list of top-level HTML elements, placeholders resolved
     through media_for(kind, name, caption) -> html. Headings are merged with
     the following element so they can never be orphaned."""
@@ -58,11 +93,11 @@ def manual_blocks(md_text: str, media_for) -> list:
         r"\{\{(diagram|shot):([^|}]+)\|([^}]*)\}\}", sub, md_text)
     leftover = re.findall(r"\{\{[^}]*\}\}", processed)
     if leftover:
-        sys.exit(f"error: unresolved placeholders in SETUP-MANUAL.md: {leftover}")
+        sys.exit(f"error: unresolved placeholders in {label}: {leftover}")
 
     h = markdown.markdown(processed,
                           extensions=["tables", "fenced_code", "sane_lists"])
-    check_ol_numbering(processed, h, "SETUP-MANUAL.md")
+    check_ol_numbering(processed, h, label)
     for key, (kind, name, cap) in sentinels.items():
         marker = f"<p>{key}</p>"
         if marker not in h:
@@ -71,15 +106,28 @@ def manual_blocks(md_text: str, media_for) -> list:
 
     elems = [m.group(0) for m in TOP_ELEM_RE.finditer(h)]
     if re.sub(r"\s", "", "".join(elems)) != re.sub(r"\s", "", h):
-        sys.exit("error: markdown block split lost content in SETUP-MANUAL.md")
+        sys.exit(f"error: markdown block split lost content in {label}")
+    allbold = re.compile(r"^<p><strong>[^<]*</strong>\s*</p>$", re.S)
+
+    def glues_next(e: str) -> bool:
+        """Element keeps the following block with it: a heading keeps its
+        first block, a colon or all-bold lead-in keeps what it introduces,
+        an image/diagram keeps its caption."""
+        return bool(re.match(r"<h\d", e)) or \
+            e.rstrip().endswith(":</p>") or \
+            allbold.match(e.rstrip()) is not None or \
+            e.startswith("<img") or \
+            e.startswith('<div class="diagram"') or \
+            e.startswith('<div class="draftbox"')
+
     merged, i = [], 0
     while i < len(elems):
-        if re.match(r"<h\d", elems[i]) and i + 1 < len(elems):
-            merged.append(elems[i] + elems[i + 1])
-            i += 2
-        else:
-            merged.append(elems[i])
+        run = [elems[i]]
+        i += 1
+        while i < len(elems) and glues_next(run[-1]):
+            run.append(elems[i])
             i += 1
+        merged.append("".join(run))
     return merged
 
 
@@ -131,16 +179,32 @@ def find_heading_pages(pdf_path: Path, titles: list, skip_pages: int) -> list:
     return found
 
 
-def toc_html(entries: list, pages: list) -> str:
+def toc_html(entries: list, pages: list, footer: str) -> str:
+    """TOC rows split across as many .page divs as they need (same estimate
+    as toc_page_count) — one long TOC page would clip under
+    overflow:hidden."""
     rows = []
     for (level, title, _), pg in zip(entries, pages):
         cls = "t2" if level == 2 else "t3"
-        rows.append(f'<div class="{cls}"><span>{html_mod.escape(title)}</span>'
-                    f'<span class="dots"></span>'
-                    f'<span class="pg">{pg + 1}</span></div>')
-    return ('<div class="page"><div class="pageno">'
-            f'{FOOTER} — page 2</div><h2>Contents</h2>'
-            f'<div class="toc">{"".join(rows)}</div></div>')
+        rows.append((f'<div class="{cls}"><span>{html_mod.escape(title)}</span>'
+                     f'<span class="dots"></span>'
+                     f'<span class="pg">{pg + 1}</span></div>'))
+    chunks, cur, used = [], [], 0.0
+    for (level, _, _), row in zip(entries, rows):
+        h = TOC_ROW_MM.get(level, 6.5)
+        if cur and used + h > TOC_PAGE_MM:
+            chunks.append(cur)
+            cur, used = [], 0.0
+        cur.append(row)
+        used += h
+    chunks.append(cur)
+    out = []
+    for i, chunk in enumerate(chunks):
+        head = "Contents" if i == 0 else "Contents (continued)"
+        out.append(f'<div class="page"><div class="pageno">'
+                   f'{footer} — page {i + 2}</div><h2>{head}</h2>'
+                   f'<div class="toc">{"".join(chunk)}</div></div>')
+    return "".join(out)
 
 
 def main() -> int:
@@ -152,6 +216,27 @@ def main() -> int:
     ap.add_argument("--out", default=str(REPO / "docs/DropPoint-Setup-Manual.pdf"))
     ap.add_argument("--shots", default=str(REPO / "docs/howto/screens"))
     ap.add_argument("--build-dir", default=str(REPO / "build-h2"))
+    ap.add_argument("--md", default=str(MANUAL_MD),
+                    help="input markdown (default: the Setup Manual)")
+    ap.add_argument("--title",
+                    default="Setup manual — hardware, wiring and installation",
+                    help="subtitle line on the title page")
+    ap.add_argument("--warn",
+                    default="Complete the bench test in chapter 11 before "
+                            "the first flight.",
+                    help="warning box text on the title page")
+    ap.add_argument("--footer", default=FOOTER,
+                    help="page-footer text (and TOC page numbers)")
+    ap.add_argument("--newpage-h2", default="",
+                    help="regex: h2 titles matching this open a fresh page "
+                         "(the numeric NEWPAGE_CHAPTERS rule still applies)")
+    ap.add_argument("--newpage-h3", default="",
+                    help="regex: h3 titles matching this open a fresh page "
+                         "(for a step that would otherwise strand its "
+                         "heading at a page bottom)")
+    ap.add_argument("--check-against", default="",
+                    help="reference markdown file: every fenced code block "
+                         "and backticked span in --md must appear in it")
     ap.add_argument("--draft", action="store_true")
     args = ap.parse_args()
 
@@ -228,7 +313,11 @@ def main() -> int:
 
     # ---- manual blocks -------------------------------------------------------
     print("[2/4] manual markdown")
-    md_text = read(MANUAL_MD)
+    md_path = Path(args.md)
+    md_text = read(md_path)
+    if args.check_against:
+        check_verbatim(md_text, read(Path(args.check_against)),
+                       md_path.name, Path(args.check_against).name)
 
     def media_for(kind: str, name: str, cap: str) -> str:
         if kind == "diagram":
@@ -245,13 +334,27 @@ def main() -> int:
             sys.exit(f"error: capture missing: {shots / fname}")
         return img(fname, cap)
 
-    elems = manual_blocks(md_text, media_for)
+    elems = manual_blocks(md_text, media_for, md_path.name)
     entries = heading_entries(elems)
 
+    newpage_re = re.compile(args.newpage_h2) if args.newpage_h2 else None
+    newpage3_re = re.compile(args.newpage_h3) if args.newpage_h3 else None
     blocks = []
     for e in elems:
         m = re.match(r"<h2>(\d+)\.", e)
-        cls = "newpage" if m and int(m.group(1)) in NEWPAGE_CHAPTERS else ""
+        cls = ""
+        if m and int(m.group(1)) in NEWPAGE_CHAPTERS:
+            cls = "newpage"
+        elif newpage_re is not None:
+            h2 = re.match(r"<h2>(.*?)</h2>", e, re.S)
+            if h2 and newpage_re.search(
+                    re.sub(r"<[^>]+>", "", h2.group(1))):
+                cls = "newpage"
+        if not cls and newpage3_re is not None:
+            h3 = re.match(r"<h3>(.*?)</h3>", e, re.S)
+            if h3 and newpage3_re.search(
+                    re.sub(r"<[^>]+>", "", h3.group(1))):
+                cls = "newpage"
         blocks.append(blk(e, cls))
 
     # ---- HTML assembly --------------------------------------------------------
@@ -262,21 +365,21 @@ def main() -> int:
     build_line = (f"<br>install transcripts captured from CI build "
                   f"{html_mod.escape(sorted(transcript_build_ids)[0])}"
                   if transcript_build_ids else "")
+    title_html = html_mod.escape(args.title).replace("\n", "<br>")
+    warn_html = html_mod.escape(args.warn).replace("\n", "<br>")
     title_page = f"""<div class="page"><div class="titlepage">
         <h1>DropPoint</h1>
-        <div class="sub">Setup manual — hardware, wiring and
-        installation<br>version {ver_esc} — {today}{build_line}</div>
+        <div class="sub">{title_html}<br>version {ver_esc} — {today}{build_line}</div>
         <div class="warn" style="display:inline-block;text-align:left;">
-        Complete the bench test in chapter 11 before the first
-        flight.</div></div></div>"""
+        {warn_html}</div></div></div>"""
 
-    html_path = shots.parent / "setup-manual.html"
+    html_path = shots.parent / (out_pdf.stem + ".html")
 
     def assemble(toc: str) -> str:
         doc = ("<!DOCTYPE html><html><head><meta charset='utf-8'>"
                f"<style>{CSS}</style></head><body>{title_page}{toc}"
                f'<div id="flow" style="display:none">{"".join(blocks)}</div>'
-               f"{paginate_js(FOOTER)}</body></html>")
+               f"{paginate_js(args.footer)}</body></html>")
         html_path.write_text(doc, encoding="utf-8")
         require_fresh(html_path, "generated HTML")
         return doc
@@ -297,12 +400,12 @@ def main() -> int:
     print_pdf(tmp_pdf)
     pages0 = find_heading_pages(tmp_pdf, [t for _, t, _ in entries],
                                 skip_pages=1)
-    toc_pages = 1
+    toc_pages = toc_page_count(entries)
     listed = [p + toc_pages for p in pages0]
 
     print("[4/4] layout pass 2 (TOC + final PDF)")
     for attempt in range(3):
-        assemble(toc_html(entries, listed))
+        assemble(toc_html(entries, listed, args.footer))
         print_pdf(out_pdf)
         actual = find_heading_pages(out_pdf, [t for _, t, _ in entries],
                                     skip_pages=1 + toc_pages)

@@ -334,6 +334,7 @@ h1 { font-size: 20pt; margin: 0 0 4mm; color: #0a3069; }
 h2 { font-size: 15pt; margin: 0 0 3mm; color: #0a3069;
      border-bottom: 2px solid #0a3069; padding-bottom: 1.5mm; }
 h3 { font-size: 12pt; margin: 4mm 0 2mm; color: #0a3069; }
+h4 { font-size: 11pt; margin: 3.5mm 0 1.5mm; color: #444; }
 p { margin: 0 0 2.5mm; }
 ul, ol { margin: 0 0 2.5mm 6mm; padding: 0; }
 li { margin-bottom: 1mm; }
