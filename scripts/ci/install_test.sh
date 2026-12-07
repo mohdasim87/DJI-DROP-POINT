@@ -115,10 +115,16 @@ fi
 # the USB gadget helper ships in both debs and is enabled by postinst —
 # MODE comes from its site conf, bulk by default (the sight video link)
 test -f "$ROOT/lib/systemd/system/droppoint-usb-gadget.service"
-test -e \
-  "$ROOT/etc/systemd/system/multi-user.target.wants/droppoint-usb-gadget.service"
-test -e \
-  "$ROOT/etc/systemd/system/multi-user.target.wants/droppoint.service"
+# postinst only enables units where systemd is running; the install-test
+# container has none, so check the enable links only when it does
+if [ -d /run/systemd/system ]; then
+  test -e \
+    "$ROOT/etc/systemd/system/multi-user.target.wants/droppoint-usb-gadget.service"
+  test -e \
+    "$ROOT/etc/systemd/system/multi-user.target.wants/droppoint.service"
+fi
+grep -q 'WantedBy=multi-user.target' \
+  "$ROOT/lib/systemd/system/droppoint-usb-gadget.service"
 grep -q '^MODE=bulk' "$ROOT/etc/droppoint/usb-gadget.conf"
 # the sight video is on in both shipped profiles' self-test output
 grep -q 'sight video: on' "$TMPD/st-$profile.log"
