@@ -109,6 +109,7 @@ add_subdirectory(src/core)
 add_subdirectory(src/util)
 add_subdirectory(src/hal)
 add_subdirectory(src/sim)
+add_subdirectory(src/sight)
 add_subdirectory(src/app)
 add_subdirectory(src/hw)
 

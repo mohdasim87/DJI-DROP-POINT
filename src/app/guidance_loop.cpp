@@ -217,6 +217,55 @@ std::string GuidanceLoop::BuildFloatingWindowText(const core::Solution& solution
     return text;
 }
 
+void GuidanceLoop::FillSightState(const core::AircraftState& aircraft, const core::Solution& solution,
+                                  const core::gating::Evaluation& gates, const core::WindSample& wind,
+                                  bool wind_valid, double gust_sigma_mps) {
+    sight::SightState& s = last_sight_;
+    const core::Target& target = mission_.CurrentTarget();
+
+    s.aircraft_valid = aircraft.valid;
+    s.aircraft = aircraft.position;
+    s.aircraft_yaw_rad = aircraft.yaw_rad;
+    s.ground_speed_mps = std::sqrt(aircraft.velocity.e * aircraft.velocity.e +
+                                   aircraft.velocity.n * aircraft.velocity.n);
+    s.track_valid = s.ground_speed_mps >= 0.5;
+    s.track_bearing_rad = std::atan2(aircraft.velocity.e, aircraft.velocity.n);
+
+    s.target_valid = target.valid;
+    s.target_confirmed = target.confirmed;
+    s.target = target.enu;
+    s.target_radius_m = active_payload_.target_radius_m;
+
+    s.impact_valid = solution.forward_valid;
+    s.impact_if_released_now = solution.impact_if_released_now;
+    s.predicted_miss_m = solution.miss_distance_m;
+    s.miss_now_m = solution.miss_if_released_now_m;
+    s.on_target_now =
+        solution.forward_valid && solution.miss_if_released_now_m <= active_payload_.target_radius_m;
+    s.p50_m = solution.dispersion.p50_radial_m;
+    s.p90_m = solution.dispersion.p90_radial_m;
+    s.fall_time_s = solution.ballistics.fall_time_s;
+
+    s.release_window_open = solution.release_window_open;
+    s.hover_mode = solution.hover_mode;
+    s.time_to_release_s = solution.time_to_release_s;
+    s.steer_distance_m = solution.steer_distance_m;
+    s.steer_bearing_rad = solution.steer_bearing_rad;
+
+    s.wind_valid = wind_valid;
+    s.wind_speed_mps = wind.speed_mps;
+    s.wind_from_bearing_rad = wind.from_bearing_rad;
+    s.gust_sigma_mps = gust_sigma_mps;
+
+    s.height_valid = aircraft.valid && target.valid;
+    s.height_above_target_m = aircraft.position.u - target.enu.u;
+
+    s.mission_state = static_cast<int>(mission_.Id());
+    s.auto_mode = mission_.Mode() == ReleaseMode::kAuto;
+    s.hard_hold = gates.any_hard_tripped;
+    s.payload_name = active_payload_.name;
+}
+
 void GuidanceLoop::AppendDropLogEntry(const core::AircraftState& aircraft, const core::Solution& solution,
                                        const core::gating::Evaluation& gates) {
     if (config_.drop_log == nullptr) return;
@@ -500,6 +549,24 @@ core::Solution GuidanceLoop::Tick(const CycleInputs& in) {
         AppendDropLogEntry(aircraft, solution, gates);
     }
 
+    // The sight gets the same picture the operator sees: the floating-window
+    // first line as its banner and the "!!" soft-gate line as its caution.
+    const std::string window_text = BuildFloatingWindowText(solution, gates, aircraft, in.now_us);
+    FillSightState(aircraft, solution, gates, wind, wind_valid, gust_sigma_mps);
+    {
+        const std::size_t nl = window_text.find('\n');
+        last_sight_.banner = nl == std::string::npos ? window_text : window_text.substr(0, nl);
+        const std::size_t bang = window_text.find("\n!! ");
+        if (bang != std::string::npos) {
+            const std::size_t end = window_text.find('\n', bang + 1);
+            last_sight_.caution = window_text.substr(bang + 4, end == std::string::npos
+                                                                  ? std::string::npos
+                                                                  : end - (bang + 4));
+        } else {
+            last_sight_.caution.clear();
+        }
+    }
+
     // Floating window: floating_window_hz normally, up to 5 Hz during
     // COUNTDOWN, and immediately on any mission-state change.
     const std::uint64_t min_interval_us =
@@ -508,7 +575,7 @@ core::Solution GuidanceLoop::Tick(const CycleInputs& in) {
             : static_cast<std::uint64_t>(1e6 / config_.floating_window_hz);
     const bool state_changed = !have_display_state_ || mission_.Id() != last_display_state_;
     if (state_changed || in.now_us - last_display_us_ >= min_interval_us) {
-        display_.ShowMessage(BuildFloatingWindowText(solution, gates, aircraft, in.now_us));
+        display_.ShowMessage(window_text);
         last_display_us_ = in.now_us;
         last_display_state_ = mission_.Id();
         have_display_state_ = true;

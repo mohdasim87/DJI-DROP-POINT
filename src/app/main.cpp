@@ -3,8 +3,10 @@
 // Entry point. `--sim <scenario>` runs the full guidance loop against
 // src/sim with no hardware (spec 17.3); without it, main would wire up
 // src/psdk instead (see src/psdk/README once PSDK credentials exist).
+#include <algorithm>
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <memory>
 #include <string>
@@ -16,6 +18,8 @@
 #include "guidance_loop.h"
 #include "hw/device_id.h"
 #include "hw/license_state.h"
+#include "sight/png_writer.h"
+#include "sight/sight_renderer.h"
 #include "sim/scenario.h"
 #include "sim/scripted_pilot.h"
 #include "sim/sim_hal.h"
@@ -28,6 +32,7 @@
 #include "util/logging.h"
 #include "util/version.h"
 
+#include <filesystem>
 #include <fstream>
 #include <sstream>
 
@@ -52,7 +57,10 @@ void PrintUsage() {
         "  release GPIO responsiveness if --release-gpio-chip is given).\n"
         "--device-id prints the machine's license device code and exits.\n"
         "--license-status prints trial/licence state (exit 1 when expired).\n"
-        "--license-install <file> validates and installs a license file.\n");
+        "--license-install <file> validates and installs a license file.\n"
+        "--sight-out <dir> renders the bombsight view to PNG files (sim only);\n"
+        "  --sight-every <n> sets the frame interval in ticks (default 10); frames\n"
+        "  are also written on every mission-state change.\n");
 }
 
 std::int64_t NowUnixS() {
@@ -160,7 +168,21 @@ int RunSelfTest(const std::string& config_dir) {
     return 0;
 }
 
-int RunSim(const std::string& scenario_name, const std::string& profile_dir, bool verbose) {
+const char* MissionStateName(droppoint::app::MissionStateId id) {
+    using droppoint::app::MissionStateId;
+    switch (id) {
+        case MissionStateId::kIdle: return "idle";
+        case MissionStateId::kTargetLatched: return "target_latched";
+        case MissionStateId::kConfirmed: return "confirmed";
+        case MissionStateId::kArmed: return "armed";
+        case MissionStateId::kCountdown: return "countdown";
+        case MissionStateId::kReleased: return "released";
+    }
+    return "unknown";
+}
+
+int RunSim(const std::string& scenario_name, const std::string& profile_dir, bool verbose,
+           const std::string& sight_out_dir, int sight_every) {
     using namespace droppoint;
     util::Logger::Instance().SetVerbose(verbose);
 
@@ -262,6 +284,17 @@ int RunSim(const std::string& scenario_name, const std::string& profile_dir, boo
     core::EnuPoint aim_at_fire{};
     app::ReleaseMode mode_at_fire = app::ReleaseMode::kManual;
 
+    // Sight rendering: every --sight-every ticks plus on each mission-state
+    // change, into --sight-out as sight_<tick06>_<state>.png.
+    sight::SightRenderer sight_renderer;
+    sight::Frame sight_frame;
+    int sight_frames = 0;
+    app::MissionStateId sight_last_state = loop.Mission().Id();
+    bool sight_first = true;
+    if (!sight_out_dir.empty()) {
+        std::filesystem::create_directories(sight_out_dir);
+    }
+
     constexpr double kDt = 0.1;  // 10 Hz guidance loop
     core::Solution solution;
     for (int step = 0; step < 600; ++step) {  // 60 s of sim time
@@ -274,6 +307,26 @@ int RunSim(const std::string& scenario_name, const std::string& profile_dir, boo
         const double pilot_saw_miss = solution.miss_distance_m;
         const bool pilot_saw_fwd = solution.forward_valid;
         solution = loop.Tick(in);
+
+        if (!sight_out_dir.empty()) {
+            const bool state_changed = sight_first || loop.Mission().Id() != sight_last_state;
+            if (state_changed || step % sight_every == 0) {
+                sight_renderer.Render(loop.LastSight(), &sight_frame);
+                char name[64];
+                std::snprintf(name, sizeof(name), "sight_%06d_%s.png", step,
+                              MissionStateName(loop.Mission().Id()));
+                const std::string path =
+                    (std::filesystem::path(sight_out_dir) / name).string();
+                std::string err;
+                if (!sight::WritePng(sight_frame, path, &err)) {
+                    std::fprintf(stderr, "sight: %s\n", err.c_str());
+                } else {
+                    ++sight_frames;
+                }
+                sight_last_state = loop.Mission().Id();
+                sight_first = false;
+            }
+        }
         if (verbose && (in.arm_pressed || in.manual_release_pressed ||
                         loop.Mission().Id() != pre_state)) {
             std::printf(
@@ -340,6 +393,9 @@ int RunSim(const std::string& scenario_name, const std::string& profile_dir, boo
         mode_at_fire == app::ReleaseMode::kAuto ? "auto" : "manual",
         external_operator_backend ? "external_operator" : "sim", predicted_miss_m, truth_buf,
         last_hold.empty() ? "-" : last_hold.c_str());
+    if (!sight_out_dir.empty()) {
+        std::printf("SIGHT frames=%d dir=%s\n", sight_frames, sight_out_dir.c_str());
+    }
     return 0;
 }
 
@@ -357,6 +413,8 @@ int main(int argc, char** argv) {
     bool device_id_flag = false;
     bool license_status_flag = false;
     std::string license_install_file;
+    std::string sight_out_dir;
+    int sight_every = 10;
     for (int i = 1; i < argc; ++i) {
         const std::string arg = argv[i];
         if (arg == "--sim" && i + 1 < argc) {
@@ -380,6 +438,10 @@ int main(int argc, char** argv) {
             license_status_flag = true;
         } else if (arg == "--license-install" && i + 1 < argc) {
             license_install_file = argv[++i];
+        } else if (arg == "--sight-out" && i + 1 < argc) {
+            sight_out_dir = argv[++i];
+        } else if (arg == "--sight-every" && i + 1 < argc) {
+            sight_every = (std::max)(1, std::atoi(argv[++i]));
         } else if (arg == "--help" || arg == "-h") {
             PrintUsage();
             return 0;
@@ -448,7 +510,7 @@ int main(int argc, char** argv) {
     }
 
     try {
-        return RunSim(scenario, profile_dir, verbose);
+        return RunSim(scenario, profile_dir, verbose, sight_out_dir, sight_every);
     } catch (const std::exception& e) {
         std::fprintf(stderr, "fatal: %s\n", e.what());
         return 1;

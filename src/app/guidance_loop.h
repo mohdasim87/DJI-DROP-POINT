@@ -32,6 +32,7 @@
 #include "hal/i_telemetry.h"
 #include "mission_state.h"
 #include "release_manager.h"
+#include "sight/sight_state.h"
 #include "util/drop_log.h"
 #include "wind_estimator.h"
 
@@ -93,6 +94,10 @@ public:
     // live hold reason (e.g. sim logs, dashboards) without scraping the HUD.
     const core::gating::Evaluation& LastGates() const { return last_gates_; }
 
+    // The renderer-facing snapshot filled every Tick (sight/ library). Same
+    // values that drive the floating window, in renderer-friendly form.
+    const sight::SightState& LastSight() const { return last_sight_; }
+
     // Live values the Pilot 2 widgets report back (read-only).
     int ActivePayloadIndex() const { return active_payload_index_; }
     double AmbientTemperatureC() const { return temperature_c_; }
@@ -123,6 +128,9 @@ private:
                                          const core::AircraftState& aircraft, std::uint64_t now_us) const;
     void AppendDropLogEntry(const core::AircraftState& aircraft, const core::Solution& solution,
                             const core::gating::Evaluation& gates);
+    void FillSightState(const core::AircraftState& aircraft, const core::Solution& solution,
+                        const core::gating::Evaluation& gates, const core::WindSample& wind,
+                        bool wind_valid, double gust_sigma_mps);
 
     hal::ITelemetry& telemetry_;
     hal::IGimbal& gimbal_;
@@ -154,6 +162,7 @@ private:
     std::uint64_t last_monte_carlo_us_ = 0;
     core::DispersionResult last_dispersion_;
     core::gating::Evaluation last_gates_{};
+    sight::SightState last_sight_{};
 
     // Floating-window rate limiting: floating_window_hz normally, up to
     // 5 Hz during COUNTDOWN, immediate on mission-state change.

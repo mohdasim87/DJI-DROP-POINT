@@ -11,7 +11,7 @@ add_library(droppoint_app STATIC
 )
 target_include_directories(droppoint_app PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)
 target_compile_features(droppoint_app PUBLIC cxx_std_17)
-target_link_libraries(droppoint_app PUBLIC droppoint_core droppoint_hal droppoint_util)
+target_link_libraries(droppoint_app PUBLIC droppoint_core droppoint_hal droppoint_util droppoint_sight)
 
 add_executable(droppoint_sim_main main.cpp)
-target_link_libraries(droppoint_sim_main PRIVATE droppoint_app droppoint_sim droppoint_util droppoint_hw)
+target_link_libraries(droppoint_sim_main PRIVATE droppoint_app droppoint_sim droppoint_util droppoint_hw droppoint_sight)
