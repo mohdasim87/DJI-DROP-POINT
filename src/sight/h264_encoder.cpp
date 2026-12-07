@@ -18,6 +18,7 @@ namespace droppoint::sight {
 struct H264Encoder::Impl {
     ISVCEncoder* enc = nullptr;
     H264Config cfg;
+    std::uint64_t frames_encoded = 0;
 
     ~Impl() {
         if (enc) {
@@ -121,6 +122,9 @@ std::vector<std::uint8_t> H264Encoder::Encode(const Frame& frame, bool* is_idr) 
     src.pData[0] = const_cast<unsigned char*>(frame.y.data());
     src.pData[1] = const_cast<unsigned char*>(frame.u.data());
     src.pData[2] = const_cast<unsigned char*>(frame.v.data());
+    // Milliseconds. Rate control starves without real frame timing.
+    src.uiTimeStamp = impl_->frames_encoded * 1000 /
+                      static_cast<std::uint64_t>(impl_->cfg.fps);
 
     for (int attempt = 0; attempt < 2; ++attempt) {
         SFrameBSInfo fbi;
@@ -149,6 +153,7 @@ std::vector<std::uint8_t> H264Encoder::Encode(const Frame& frame, bool* is_idr) 
             continue;
         }
         if (is_idr) *is_idr = fbi.eFrameType == videoFrameTypeIDR;
+        ++impl_->frames_encoded;
         return out;
     }
     throw std::runtime_error("sight h264: encoder kept skipping frames");

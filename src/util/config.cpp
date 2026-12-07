@@ -161,13 +161,40 @@ AircraftConfig LoadAircraftConfig(const std::string& path) {
             ctx + ": auth_chip must not be enabled on the M400 — the certified "
                   "chip is inside DJI's E-Port V2 coaxial cable");
     }
-    // This build only compiles DJI's Manifold 3 functionfs bulk HAL — a
-    // generic companion computer has no USB-bulk function to offer.
-    if (cfg.psdk_link_mode == PsdkLinkMode::kOnlyUsbBulk &&
-        cfg.psdk_platform == PsdkPlatform::kGenericLinux) {
+    if (root["sight"]) {
+        const YAML::Node s = root["sight"];
+        const std::string sctx = ctx + " (sight)";
+        cfg.sight.enabled = OptionalField(s, "enabled", cfg.sight.enabled);
+        cfg.sight.width = OptionalField(s, "width", cfg.sight.width);
+        cfg.sight.height = OptionalField(s, "height", cfg.sight.height);
+        cfg.sight.fps = OptionalField(s, "fps", cfg.sight.fps);
+        cfg.sight.bitrate_kbps = OptionalField(s, "bitrate_kbps", cfg.sight.bitrate_kbps);
+        const bool known_size =
+            (cfg.sight.width == 1280 && cfg.sight.height == 720) ||
+            (cfg.sight.width == 960 && cfg.sight.height == 540);
+        if (!known_size) {
+            throw ConfigError(sctx + ": size must be 1280x720 or 960x540, got " +
+                              std::to_string(cfg.sight.width) + "x" +
+                              std::to_string(cfg.sight.height));
+        }
+        if (cfg.sight.fps < 5 || cfg.sight.fps > 25) {
+            throw ConfigError(sctx + ": fps must be between 5 and 25, got " +
+                              std::to_string(cfg.sight.fps));
+        }
+        if (cfg.sight.bitrate_kbps < 300 || cfg.sight.bitrate_kbps > 6000) {
+            throw ConfigError(sctx + ": bitrate_kbps must be between 300 and 6000, got " +
+                              std::to_string(cfg.sight.bitrate_kbps));
+        }
+    }
+    // The sight is sent to Pilot 2 as a DJI-H264 video stream, and video
+    // only travels the USB-bulk link — UART alone cannot carry it.
+    if (cfg.sight.enabled &&
+        cfg.psdk_link_mode != PsdkLinkMode::kOnlyUsbBulk &&
+        cfg.psdk_link_mode != PsdkLinkMode::kUartAndUsbBulk) {
         throw ConfigError(
-            ctx + ": psdk_link_mode 'only_usb_bulk' needs psdk_platform "
-                  "'manifold3' — on a generic companion computer use 'only_uart'");
+            ctx + ": sight.enabled needs a USB-bulk aircraft link — set "
+                  "psdk_link_mode to 'only_usb_bulk' or 'uart_and_usb_bulk', or "
+                  "sight.enabled to false");
     }
 
     if (root["release"]) {

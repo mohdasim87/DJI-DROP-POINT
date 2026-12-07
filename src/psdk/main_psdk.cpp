@@ -64,6 +64,8 @@
 #include "psdk/probe_widgets.h"
 #include "psdk/rangefinder_camera_manager.h"
 #include "psdk/release_widget.h"
+#include "psdk/sight_camera.h"
+#include "sight/sight_feed.h"
 #include "hw/auth_chip.h"
 #include "hw/device_id.h"
 #include "hw/license_state.h"
@@ -640,6 +642,7 @@ int main(int argc, char** argv) {
                 cfg.aircraft.auth_chip.enabled &&
                 fs::exists(cfg.aircraft.auth_chip.reset_gpio_chip);
             si.uart_node_present = fs::exists(cfg.aircraft.uart_device);
+            si.usb_bulk_node_present = fs::exists("/dev/usb-ffs/bulk1/ep1");
             si.board_model = ReadBoardModel();
             si.license_text = LicenseStatusText(license_status) + " (device " +
                               license_status.device_code + ")";
@@ -720,8 +723,32 @@ int main(int argc, char** argv) {
         droppoint::psdk::PsdkTelemetry telemetry;
         telemetry.Init();
 
+        // ---- sight camera: the marker picture as a payload-camera video --
+        // Registration must happen before DjiCore_ApplicationStart. Only on
+        // a link mode with the USB-bulk half (config enforces this); skipped
+        // on --probe-widgets and never reached under --selftest --no-link.
+        // A registration failure degrades to the text window — never fatal.
+        droppoint::sight::SightFeed sight_feed;
+        std::unique_ptr<droppoint::psdk::SightCamera> sight_camera;
+        std::string sight_error;
+        const bool sight_link_bulk =
+            cfg.aircraft.psdk_link_mode ==
+                droppoint::util::config::PsdkLinkMode::kOnlyUsbBulk ||
+            cfg.aircraft.psdk_link_mode ==
+                droppoint::util::config::PsdkLinkMode::kUartAndUsbBulk;
+        if (cfg.aircraft.sight.enabled && sight_link_bulk && probe_position < 0) {
+            sight_camera = std::make_unique<droppoint::psdk::SightCamera>(
+                cfg.aircraft.sight, sight_feed);
+            if (!sight_camera->Register(&sight_error)) {
+                DP_LOG_WARN("main", "sight camera not started: " + sight_error +
+                                        " — continuing without the picture");
+                sight_camera.reset();
+            }
+        }
+
         CheckDji(DjiCore_ApplicationStart(), "DjiCore_ApplicationStart");
         DP_LOG_INFO("main", "PSDK application started");
+        if (sight_camera) sight_camera->Start();
 
         // ---- HAL adapters -------------------------------------------------------
         droppoint::psdk::PsdkGimbal gimbal(telemetry, cfg.aircraft.gimbal_yaw_source);
@@ -789,6 +816,10 @@ int main(int argc, char** argv) {
                 cfg.aircraft.auth_chip.enabled &&
                 fs::exists(cfg.aircraft.auth_chip.reset_gpio_chip);
             si.uart_node_present = fs::exists(cfg.aircraft.uart_device);
+            si.usb_bulk_node_present = fs::exists("/dev/usb-ffs/bulk1/ep1");
+            si.sight_camera_registered =
+                sight_camera ? 1 : (sight_error.empty() ? -1 : 0);
+            si.sight_error = sight_error;
             si.board_model = ReadBoardModel();
             si.license_text = LicenseStatusText(license_status) + " (device " +
                               license_status.device_code + ")";
@@ -921,6 +952,9 @@ int main(int argc, char** argv) {
             const auto solution = loop.Tick(inputs);
             (void)solution;
 
+            // Hand the just-ticked sight to the video thread.
+            if (sight_camera) sight_feed.Publish(loop.LastSight());
+
             droppoint::hw::SdNotifyWatchdog();
 
             const auto elapsed = std::chrono::steady_clock::now() - tick_start;
@@ -930,6 +964,7 @@ int main(int argc, char** argv) {
         }
 
         DP_LOG_INFO("main", "shutting down");
+        if (sight_camera) sight_camera->Stop();
         release->SetSafe();
         droppoint::hw::SdNotifyStopping();
         return 0;

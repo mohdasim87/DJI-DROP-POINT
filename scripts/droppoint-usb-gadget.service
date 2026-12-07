@@ -1,13 +1,16 @@
 [Unit]
-Description=DropPoint USB serial link to the aircraft (USB VCOM gadget, Matrice 400 E-Port V2)
+Description=DropPoint USB link gadget to the aircraft (bulk device for the sight video, or VCOM serial — MODE in /etc/droppoint/usb-gadget.conf)
 Before=droppoint.service
 After=systemd-modules-load.service
 
 [Service]
-Type=oneshot
-RemainAfterExit=yes
-ExecStart=/opt/droppoint/bin/droppoint-usb-gadget start
+# `run` keeps the gadget up in the foreground (start, then wait for the
+# signal and stop). MODE=off exits the start path but stays in the loop.
+Type=simple
+ExecStart=/opt/droppoint/bin/droppoint-usb-gadget run
 ExecStop=/opt/droppoint/bin/droppoint-usb-gadget stop
+Restart=on-failure
+RestartSec=5
 
 [Install]
 WantedBy=multi-user.target

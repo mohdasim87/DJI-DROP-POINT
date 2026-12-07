@@ -6,11 +6,13 @@
 // specified, off-map markers clamp to the ring, the PNG writer emits a
 // structurally valid file, and the guidance loop fills SightState for real.
 #include <array>
+#include <atomic>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
 #include <memory>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "test_framework.h"
@@ -22,6 +24,7 @@
 #include "sight/draw.h"
 #include "sight/frame.h"
 #include "sight/png_writer.h"
+#include "sight/sight_feed.h"
 #include "sight/sight_renderer.h"
 #include "sight/sight_state.h"
 #include "sim/scenario.h"
@@ -484,5 +487,47 @@ TEST_CASE("Sight guidance hook: LastSight filled while armed in the hover scenar
     Require(!s.banner.empty(), "sight banner empty");
     Require(!s.payload_name.empty(), "sight payload name empty");
 }
+// ---- sight_feed.h -----------------------------------------------------------
 
+TEST_CASE("SightFeed: Latest returns the last Publish") {
+    droppoint::sight::SightFeed feed;
+    SightState s;
+    s.impact_valid = true;
+    s.miss_now_m = 12.5;
+    s.banner = "first";
+    feed.Publish(s);
+    s.miss_now_m = 3.25;
+    s.banner = "second";
+    feed.Publish(s);
+    const auto got = feed.Latest();
+    RequireNear(got.miss_now_m, 3.25, 1e-9, "feed miss_now_m");
+    Require(got.banner == "second", "feed banner");
+    Require(got.impact_valid, "feed impact_valid");
+}
+
+TEST_CASE("SightFeed: concurrent publish/read does not tear") {
+    droppoint::sight::SightFeed feed;
+    SightState s;
+    std::atomic<int> reads{0};
+    std::thread writer([&] {
+        for (int i = 0; i < 2000; ++i) {
+            s.miss_now_m = static_cast<double>(i);
+            s.time_to_release_s = static_cast<double>(i);
+            feed.Publish(s);
+        }
+    });
+    std::thread reader([&] {
+        for (int i = 0; i < 2000; ++i) {
+            const auto g = feed.Latest();
+            // both fields come from the same Publish — a torn copy would
+            // show mismatched values
+            RequireNear(g.miss_now_m, g.time_to_release_s, 1e-9,
+                        "torn SightState read");
+            ++reads;
+        }
+    });
+    writer.join();
+    reader.join();
+    Require(reads.load() == 2000, "reader count");
+}
 }  // namespace

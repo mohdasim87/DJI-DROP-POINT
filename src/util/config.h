@@ -72,6 +72,18 @@ struct ReleaseConfig {
     int widget_safe_value = 0;
 };
 
+// The `sight:` map in aircraft.yaml: the marker picture sent to DJI Pilot 2
+// as a payload-camera video stream (the "sight" — a top-down bombsight view
+// with the live impact point). Encoding it costs the USB-bulk link, so
+// `enabled` is only valid with a psdk_link_mode that has bulk.
+struct SightConfig {
+    bool enabled = false;
+    int width = 1280;
+    int height = 720;
+    int fps = 10;
+    int bitrate_kbps = 1500;
+};
+
 // The `auth_chip:` map in aircraft.yaml: the DJI SDK Certified Chip the
 // Matrice 4 series requires on the payload side (docs/SETUP-MANUAL.md 5.3).
 // It sits on an I2C bus at 0x2A and needs NRST pulsed at power-up.
@@ -108,6 +120,7 @@ struct AircraftConfig {
     bool pps_available = false;
     ReleaseConfig release;
     AuthChipConfig auth_chip;
+    SightConfig sight;
 };
 
 struct LensProfile {

@@ -58,6 +58,8 @@ add_library(droppoint_psdk STATIC
     release_widget.h
     probe_widgets.cpp
     probe_widgets.h
+    sight_camera.cpp
+    sight_camera.h
 )
 
 target_include_directories(droppoint_psdk PUBLIC
@@ -73,6 +75,7 @@ target_link_libraries(droppoint_psdk PUBLIC
     droppoint_app
     droppoint_hw
     droppoint_util
+    droppoint_sight
     yaml-cpp
 )
 
@@ -112,10 +115,44 @@ target_compile_definitions(droppoint_psdk_platform PRIVATE _GNU_SOURCE)
 target_compile_options(droppoint_psdk_platform PRIVATE
     -std=gnu99 -pthread -Wno-unused-parameter -Wno-unused-variable)
 
+# The Raspberry Pi variant of DJI's functionfs USB-bulk HAL — same .c file,
+# different header constants (VID/PID 0x2CA3/0xF001, functions bulk1/2/3 with
+# ep1-IN/ep2-OUT, interfaces 0/1/2) matching the gadget scripts create on a
+# generic computer. The Manifold 3 gadget layout is different (PID 0x3181,
+# bulk2/bulk3/bulk6), so both variants are compiled — the symbols are renamed
+# here and RegisterPlatformHandlers picks the set matching psdk_platform.
+set(DROPPOINT_PSDK_HAL_RASPI
+    "${DROPPOINT_PSDK_ROOT}/samples/sample_c/platform/linux/raspberry_pi/hal")
+add_library(droppoint_psdk_hal_raspi STATIC
+    ${DROPPOINT_PSDK_HAL_RASPI}/hal_usb_bulk.c
+)
+target_include_directories(droppoint_psdk_hal_raspi PRIVATE
+    ${DROPPOINT_PSDK_INCLUDE}
+    ${DROPPOINT_PSDK_HAL_RASPI}
+)
+target_compile_definitions(droppoint_psdk_hal_raspi PRIVATE
+    _GNU_SOURCE
+    HalUsbBulk_Init=RaspiHalUsbBulk_Init
+    HalUsbBulk_DeInit=RaspiHalUsbBulk_DeInit
+    HalUsbBulk_WriteData=RaspiHalUsbBulk_WriteData
+    HalUsbBulk_ReadData=RaspiHalUsbBulk_ReadData
+    HalUsbBulk_GetDeviceInfo=RaspiHalUsbBulk_GetDeviceInfo
+)
+target_compile_options(droppoint_psdk_hal_raspi PRIVATE
+    -std=gnu99 -pthread -Wno-unused-parameter -Wno-unused-variable)
+
+if(NOT DROPPOINT_SIGHT_VIDEO)
+    message(FATAL_ERROR
+        "DROPPOINT_BUILD_PSDK needs DROPPOINT_SIGHT_VIDEO — the droppoint "
+        "binary streams the sight picture; configure again without "
+        "-DDROPPOINT_SIGHT_VIDEO=OFF (it is only unsupported under MSVC)")
+endif()
+
 add_executable(droppoint main_psdk.cpp)
 target_link_libraries(droppoint PRIVATE
     droppoint_psdk
     droppoint_psdk_platform
+    droppoint_psdk_hal_raspi
     ${DROPPOINT_PSDK_LIB}
     m dl pthread
 )

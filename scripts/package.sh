@@ -35,7 +35,7 @@ find_bin() {
     for cand in \
         "$BUILD_DIR/src/app/$name" "$BUILD_DIR/src/psdk/$name" \
         "$BUILD_DIR/tools/calibrate/$name" "$BUILD_DIR/tools/replay/$name" \
-        "$BUILD_DIR/tools/lenscal/$name" \
+        "$BUILD_DIR/tools/lenscal/$name" "$BUILD_DIR/tools/ffs_init/$name" \
         "$BUILD_DIR/bin/$name"; do
         if [[ -f "$cand" ]]; then
             echo "$cand"
@@ -72,7 +72,7 @@ mkdir -p "$PKGDIR/DEBIAN" \
 
 # --- binaries ---------------------------------------------------------------
 cp "$MAIN_BIN" "$PKGDIR/opt/droppoint/bin/droppoint"
-for tool in droppoint_sim_main droppoint_calibrate droppoint_replay droppoint_lenscal; do
+for tool in droppoint_sim_main droppoint_calibrate droppoint_replay droppoint_lenscal droppoint-ffs-init; do
     if b="$(find_bin "$tool")"; then
         cp "$b" "$PKGDIR/opt/droppoint/bin/$tool"
     else
@@ -165,6 +165,12 @@ mkdir -p /var/lib/droppoint
 chown -R droppoint:droppoint /var/lib/droppoint
 mkdir -p /etc/droppoint
 
+# The USB-gadget mode is a site file: written once, never overwritten —
+# MODE=bulk (the sight video link), vcom (serial fallback) or off.
+if [ ! -f /etc/droppoint/usb-gadget.conf ]; then
+    printf 'MODE=bulk\n' > /etc/droppoint/usb-gadget.conf
+fi
+
 # Placeholder credentials only when absent — never overwrite a real file.
 if [ ! -f /etc/droppoint/credentials.yaml ]; then
     cp /opt/droppoint/config/credentials.example.yaml /etc/droppoint/credentials.yaml
@@ -178,6 +184,7 @@ chown -R droppoint:droppoint /opt/droppoint/data/dem 2>/dev/null || true
 
 if [ -d /run/systemd/system ]; then
     systemctl daemon-reload || true
+    systemctl enable droppoint-usb-gadget.service || true
     systemctl enable droppoint.service || true
 fi
 exit 0
@@ -188,7 +195,8 @@ cat > "$PKGDIR/DEBIAN/prerm" <<'EOF'
 set -e
 if [ -d /run/systemd/system ]; then
     systemctl stop droppoint.service 2>/dev/null || true
-    systemctl disable --now droppoint-usb-gadget.service 2>/dev/null || true
+    systemctl stop droppoint-usb-gadget.service 2>/dev/null || true
+    systemctl disable droppoint.service droppoint-usb-gadget.service 2>/dev/null || true
 fi
 exit 0
 EOF

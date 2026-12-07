@@ -51,6 +51,9 @@ struct SelftestFacts {
     bool auth_chip_i2c_node_present = false;   // auth_chip.i2c_device exists
     bool auth_chip_gpio_node_present = false;  // auth_chip.reset_gpio_chip exists
     bool uart_node_present = false;            // aircraft.uart_device exists
+    bool usb_bulk_node_present = false;        // /dev/usb-ffs/bulk1/ep1 exists
+    int sight_camera_registered = -1;          // -1 not attempted, 0 failed, 1 registered
+    std::string sight_error;                   // registration failure reason
     std::string board_model;                   // devicetree model, "" when unknown
     // License: kind text ("trial, 27 day(s) left", "licensed", "EXPIRED",
     // "bad license: ...") and whether it blocks arming. Expired/bad is a

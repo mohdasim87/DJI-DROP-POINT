@@ -21,6 +21,7 @@ set(DROPPOINT_TEST_SOURCES
     test_pwm_servo_release.cpp
     test_sd_notify.cpp
     test_selftest_report.cpp
+    test_ffs_descriptors.cpp
     test_file_ownership.cpp
     test_drop_kits.cpp
     test_auth_chip.cpp

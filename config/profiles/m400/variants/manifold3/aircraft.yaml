@@ -50,6 +50,12 @@ camera_mount_position: 1   # PSDK mount position of the managed camera/gimbal
 # this maps to. Support varies by aircraft; detected/reported at startup.
 psdk_link_mode: "only_usb_bulk"
 
+# The sight: DropPoint's own marker picture sent to DJI Pilot 2 as a
+# payload-camera view (a top-down bombsight view with the live impact
+# point). USB-bulk is the link here, so it is available.
+sight:
+  enabled: true
+
 # M400 accepts 115200/230400/460800/921600/1000000 (UART kept for fallback).
 baud_rate: 921600
 

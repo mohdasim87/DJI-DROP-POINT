@@ -138,6 +138,7 @@ if(DROPPOINT_BUILD_TOOLS)
   add_subdirectory(tools/replay)
   add_subdirectory(tools/lenscal)
   add_subdirectory(tools/license)
+  add_subdirectory(tools/ffs_init)
 endif()
 
 if(DROPPOINT_BUILD_TESTS)

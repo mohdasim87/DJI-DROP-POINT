@@ -8,6 +8,7 @@ add_library(droppoint_sight STATIC
     png_writer.cpp
     dji_stream.cpp
 )
+# sight_feed.h is header-only.
 target_include_directories(droppoint_sight PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}
     ${CMAKE_CURRENT_SOURCE_DIR}/..
@@ -42,9 +43,13 @@ if(DROPPOINT_SIGHT_VIDEO)
         BUILD_BYPRODUCTS ${OPENH264_DIR}/libopenh264.a
     )
     add_library(openh264 STATIC IMPORTED GLOBAL)
+    # glibc < 2.34 keeps pthread_create/sem_init in libpthread — without
+    # Threads::Threads the link fails on e.g. ubuntu:20.04.
+    find_package(Threads REQUIRED)
     set_target_properties(openh264 PROPERTIES
         IMPORTED_LOCATION ${OPENH264_DIR}/libopenh264.a
         INTERFACE_INCLUDE_DIRECTORIES ${OPENH264_DIR}/codec/api/wels
+        INTERFACE_LINK_LIBRARIES "Threads::Threads;m"
     )
     add_dependencies(openh264 openh264_ext)
     # The imported dir doesn't exist at configure time — create it.

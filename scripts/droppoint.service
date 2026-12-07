@@ -1,6 +1,10 @@
 [Unit]
 Description=DropPoint payload-drop guidance system
 After=network.target
+# The USB-bulk gadget (sight video link) must be up before the PSDK app
+# opens the FunctionFS endpoints.
+Wants=droppoint-usb-gadget.service
+After=droppoint-usb-gadget.service
 StartLimitIntervalSec=0
 
 [Service]

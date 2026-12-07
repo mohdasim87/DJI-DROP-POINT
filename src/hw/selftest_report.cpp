@@ -95,6 +95,9 @@ std::string BuildSelftestReport(const SelftestFacts& in, bool* had_fail) {
              "checked against this aircraft (see docs/DROP-KITS.md)");
     }
 
+    const bool bulk_link =
+        cfg.aircraft.psdk_link_mode == util::config::PsdkLinkMode::kOnlyUsbBulk ||
+        cfg.aircraft.psdk_link_mode == util::config::PsdkLinkMode::kUartAndUsbBulk;
     if (cfg.aircraft.psdk_platform == util::config::PsdkPlatform::kManifold3) {
         Line(os, "INFO",
              std::string("companion computer: DJI Manifold 3, aircraft link ") +
@@ -102,11 +105,19 @@ std::string BuildSelftestReport(const SelftestFacts& in, bool* had_fail) {
     } else {
         std::ostringstream link_ss;
         link_ss << "companion computer: generic Linux, aircraft link "
-                << LinkModeName(cfg.aircraft.psdk_link_mode) << " on "
-                << cfg.aircraft.uart_device << " (USB id " << std::hex
-                << std::setfill('0') << std::setw(4) << std::nouppercase
-                << cfg.aircraft.uart_usb_vid << ":" << std::setw(4)
-                << cfg.aircraft.uart_usb_pid << ")";
+                << LinkModeName(cfg.aircraft.psdk_link_mode);
+        if (cfg.aircraft.psdk_link_mode == util::config::PsdkLinkMode::kOnlyUsbBulk) {
+            link_ss << " (USB id 2ca3:f001)";
+        } else {
+            link_ss << " on " << cfg.aircraft.uart_device << " (USB id " << std::hex
+                    << std::setfill('0') << std::setw(4) << std::nouppercase
+                    << cfg.aircraft.uart_usb_vid << ":" << std::setw(4)
+                    << cfg.aircraft.uart_usb_pid << ")";
+            if (cfg.aircraft.psdk_link_mode ==
+                util::config::PsdkLinkMode::kUartAndUsbBulk) {
+                link_ss << " + USB bulk 2ca3:f001";
+            }
+        }
         Line(os, "INFO", link_ss.str());
         if (!in.board_model.empty()) {
             Line(os, "INFO", "board: " + in.board_model);
@@ -127,6 +138,28 @@ std::string BuildSelftestReport(const SelftestFacts& in, bool* had_fail) {
             Line(os, "WARN", "aircraft link device " + cfg.aircraft.uart_device +
                                  " not present (expected on the companion "
                                  "computer, not on this machine)");
+        }
+        if (!in.link && bulk_link && !in.usb_bulk_node_present) {
+            Line(os, "WARN", "USB link device /dev/usb-ffs/bulk1/ep1 not present — "
+                             "is droppoint-usb-gadget running? (expected on the "
+                             "companion computer, not on this machine)");
+        }
+    }
+
+    if (cfg.aircraft.sight.enabled) {
+        std::ostringstream sight_ss;
+        sight_ss << "sight video: on, " << cfg.aircraft.sight.width << "x"
+                 << cfg.aircraft.sight.height << " at " << cfg.aircraft.sight.fps
+                 << " fps, " << cfg.aircraft.sight.bitrate_kbps << " kbit/s";
+        Line(os, "INFO", sight_ss.str());
+    } else {
+        Line(os, "INFO", "sight video: off (text window only)");
+    }
+    if (in.link && cfg.aircraft.sight.enabled && in.sight_camera_registered >= 0) {
+        if (in.sight_camera_registered == 1) {
+            Line(os, "OK", "sight camera registered");
+        } else {
+            Line(os, "WARN", "sight camera not started: " + in.sight_error);
         }
     }
 

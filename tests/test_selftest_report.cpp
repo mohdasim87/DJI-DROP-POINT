@@ -287,10 +287,38 @@ TEST_CASE("SelftestReport: chip not required for the m400 build") {
 
 TEST_CASE("SelftestReport: companion computer line per platform") {
     {
+        // shipped m400: the USB-bulk build — no tty in the link line
         const auto cfg = config::LoadAll(ConfigRoot() + "/profiles/m400");
         auto f = NoLinkFacts(cfg);
         f.credentials_parsed = true;
-        f.uart_node_present = true;  // suppress the device-absent WARN
+        f.usb_bulk_node_present = true;  // suppress the bulk-absent WARN
+        bool had_fail = false;
+        const std::string r = BuildSelftestReport(f, &had_fail);
+        REQUIRE(r.find("[INFO] companion computer: generic Linux, aircraft link "
+                       "only_usb_bulk (USB id 2ca3:f001)") != std::string::npos);
+        REQUIRE(r.find("/dev/serial0") == std::string::npos);
+        REQUIRE(!had_fail);
+    }
+    {
+        // shipped m4t: UART plus the USB-bulk half
+        const auto cfg = config::LoadAll(ConfigRoot() + "/profiles/m4t");
+        auto f = NoLinkFacts(cfg);
+        f.credentials_parsed = true;
+        f.uart_node_present = true;
+        f.usb_bulk_node_present = true;
+        bool had_fail = false;
+        const std::string r = BuildSelftestReport(f, &had_fail);
+        REQUIRE(r.find("[INFO] companion computer: generic Linux, aircraft link "
+                       "uart_and_usb_bulk on /dev/ttyUSB0 (USB id 0403:6001) "
+                       "+ USB bulk 2ca3:f001") != std::string::npos);
+        REQUIRE(!had_fail);
+    }
+    {
+        // UART-only (the developer default) keeps the tty line
+        const auto cfg = config::LoadAll(ConfigRoot());
+        auto f = NoLinkFacts(cfg);
+        f.credentials_parsed = true;
+        f.uart_node_present = true;
         bool had_fail = false;
         const std::string r = BuildSelftestReport(f, &had_fail);
         REQUIRE(r.find("[INFO] companion computer: generic Linux, aircraft link "
@@ -311,8 +339,90 @@ TEST_CASE("SelftestReport: companion computer line per platform") {
     }
 }
 
-TEST_CASE("SelftestReport: uart device absent warns only without link") {
+TEST_CASE("SelftestReport: sight video line on and off") {
+    {
+        const auto cfg = config::LoadAll(ConfigRoot() + "/profiles/m400");
+        auto f = NoLinkFacts(cfg);
+        f.credentials_parsed = true;
+        f.usb_bulk_node_present = true;
+        bool had_fail = false;
+        const std::string r = BuildSelftestReport(f, &had_fail);
+        REQUIRE(r.find("[INFO] sight video: on, 1280x720 at 10 fps, 1500 kbit/s") !=
+                std::string::npos);
+    }
+    {
+        const auto cfg = config::LoadAll(ConfigRoot());
+        auto f = NoLinkFacts(cfg);
+        f.credentials_parsed = true;
+        f.uart_node_present = true;
+        bool had_fail = false;
+        const std::string r = BuildSelftestReport(f, &had_fail);
+        REQUIRE(r.find("[INFO] sight video: off (text window only)") !=
+                std::string::npos);
+    }
+}
+
+TEST_CASE("SelftestReport: sight camera result lines need the link") {
     const auto cfg = config::LoadAll(ConfigRoot() + "/profiles/m400");
+    {
+        auto f = NoLinkFacts(cfg);
+        f.credentials_parsed = true;
+        f.link = true;
+        f.model_matches = true;
+        f.sight_camera_registered = 1;
+        bool had_fail = false;
+        const std::string r = BuildSelftestReport(f, &had_fail);
+        REQUIRE(r.find("[OK] sight camera registered") != std::string::npos);
+    }
+    {
+        auto f = NoLinkFacts(cfg);
+        f.credentials_parsed = true;
+        f.link = true;
+        f.model_matches = true;
+        f.sight_camera_registered = 0;
+        f.sight_error = "DjiPayloadCamera_Init failed (DJI error 0xE2)";
+        bool had_fail = false;
+        const std::string r = BuildSelftestReport(f, &had_fail);
+        REQUIRE(r.find("[WARN] sight camera not started: DjiPayloadCamera_Init "
+                       "failed (DJI error 0xE2)") != std::string::npos);
+        REQUIRE(!had_fail);
+    }
+    {
+        // not attempted (sight off) -> no camera line at all
+        auto f = NoLinkFacts(cfg);
+        f.credentials_parsed = true;
+        f.link = true;
+        f.model_matches = true;
+        bool had_fail = false;
+        const std::string r = BuildSelftestReport(f, &had_fail);
+        REQUIRE(r.find("sight camera") == std::string::npos);
+    }
+}
+
+TEST_CASE("SelftestReport: USB bulk node absent warns only without link") {
+    const auto cfg = config::LoadAll(ConfigRoot() + "/profiles/m400");
+    auto f = NoLinkFacts(cfg);
+    f.credentials_parsed = true;
+    bool had_fail = false;
+    std::string r = BuildSelftestReport(f, &had_fail);
+    REQUIRE(r.find("[WARN] USB link device /dev/usb-ffs/bulk1/ep1 not present — "
+                   "is droppoint-usb-gadget running?") != std::string::npos);
+    REQUIRE(!had_fail);
+
+    f.usb_bulk_node_present = true;
+    r = BuildSelftestReport(f, &had_fail);
+    REQUIRE(r.find("/dev/usb-ffs") == std::string::npos);
+
+    f.usb_bulk_node_present = false;
+    f.link = true;
+    f.model_matches = true;
+    r = BuildSelftestReport(f, &had_fail);
+    REQUIRE(r.find("/dev/usb-ffs") == std::string::npos);
+}
+
+TEST_CASE("SelftestReport: uart device absent warns only without link") {
+    auto cfg = config::LoadAll(ConfigRoot() + "/profiles/m400");
+    cfg.aircraft.psdk_link_mode = config::PsdkLinkMode::kOnlyUart;
     auto f = NoLinkFacts(cfg);
     f.credentials_parsed = true;
     bool had_fail = false;
@@ -381,7 +491,10 @@ TEST_CASE("SelftestReport: rangefinder wording per permission, with link") {
 }
 
 TEST_CASE("SelftestReport: Raspberry Pi 5 serial0 warning and board line") {
-    const auto base_cfg = config::LoadAll(ConfigRoot() + "/profiles/m400");
+    auto base_cfg = config::LoadAll(ConfigRoot() + "/profiles/m400");
+    // the shipped m400 profile is the USB-bulk build; the serial0 guidance
+    // only matters on the only_uart fallback, which is what this checks
+    base_cfg.aircraft.psdk_link_mode = config::PsdkLinkMode::kOnlyUart;
     {
         // Pi 5 left on /dev/serial0 -> board line + the ttyAMA0 WARN
         auto cfg = base_cfg;

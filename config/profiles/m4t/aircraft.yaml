@@ -51,7 +51,26 @@ camera_mount_position: 1
 # one of: only_uart, uart_and_usb_bulk, uart_and_network, only_usb_bulk,
 # only_network — see docs/PSDK-RESEARCH.md section 8 for the exact macros
 # this maps to. Support varies by aircraft; detected/reported at startup.
-psdk_link_mode: "only_uart"
+# uart_and_usb_bulk: UART on the header pins as today PLUS the computer as
+# a USB-bulk device 2CA3:F001 on the E-Port kit's USB port
+# (droppoint-usb-gadget MODE=bulk, enabled by the .deb) — the USB cable
+# from the E-Port kit's USB port to the computer's device port is needed
+# in addition to the UART wiring; bulk carries the sight picture.
+psdk_link_mode: "uart_and_usb_bulk"
+
+# The sight: DropPoint's own marker picture sent to DJI Pilot 2 as a
+# payload-camera view (a top-down bombsight view with the live impact
+# point). Needs the USB-bulk half of the link above.
+sight:
+  enabled: true
+  width: 1280
+  height: 720
+  fps: 10
+  bitrate_kbps: 1500
+
+# Text-only fallback: psdk_link_mode "only_uart" with sight.enabled: false
+# drops the USB cable (UART pins only) — no sight picture in DJI Pilot 2;
+# the floating window carries the state in text only.
 
 # M4-family UART link runs at 921600.
 baud_rate: 921600

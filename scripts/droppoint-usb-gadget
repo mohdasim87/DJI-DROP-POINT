@@ -1,53 +1,98 @@
 #!/usr/bin/env bash
-# droppoint-usb-gadget — make this computer appear to the aircraft as a USB
-# serial device: the "USB VCOM" link DJI documents for the Matrice 400
-# E-Port V2 (VID:PID 2CA3:F002). After `start` the aircraft link is
-# /dev/ttyGS0. Needs root and a USB device-mode port (Raspberry Pi Zero 2 W
-# data port, Pi 4 / Pi 5 USB-C port) with `dtoverlay=dwc2,dr_mode=peripheral`
-# in /boot/firmware/config.txt.
+# droppoint-usb-gadget — make this computer a USB device on the aircraft
+# link port, in one of two modes:
 #
-#   droppoint-usb-gadget start|stop|status
+#   MODE=bulk  the USB-bulk link DJI documents for a third-party computer:
+#              gadget 2CA3:F001 with three FunctionFS functions at
+#              /dev/usb-ffs/bulk{1,2,3} (the PSDK USB-bulk HAL opens
+#              bulkN/ep1 for IN writes and bulkN/ep2 for OUT reads —
+#              carries telemetry AND the sight video).
+#   MODE=vcom  the "USB VCOM" serial link (2CA3:F002, /dev/ttyGS0) — the
+#              text-only fallback.
+#   MODE=off   disabled: every command is a no-op (`run` just sleeps).
 #
-# DP_GADGET_CONFIGFS / DP_GADGET_UDC_DIR / DP_GADGET_TTY (test-only) redirect
-# the three system paths so the control flow can be exercised off-target.
+# MODE comes from /etc/droppoint/usb-gadget.conf (a site file the package
+# creates but never overwrites). Needs root and a USB device-mode port
+# (Raspberry Pi Zero 2 W data port, Pi 4 / Pi 5 USB-C port) with
+# 'dtoverlay=dwc2,dr_mode=peripheral' in /boot/firmware/config.txt.
+#
+#   droppoint-usb-gadget start|stop|status|run
+#
+# `run` is for systemd (Type=simple): start, then stay in the foreground
+# until SIGTERM/SIGINT, then stop.
+#
+# Test-only redirects: DP_GADGET_CONF (the conf file), DP_GADGET_CONFIGFS,
+# DP_GADGET_UDC_DIR, DP_GADGET_TTY, DP_GADGET_FFS (the /dev/usb-ffs base),
+# DP_GADGET_STATE (pid/state dir), DP_GADGET_FFS_INIT (helper path). With
+# DP_GADGET_CONFIGFS set no real mounts happen and fake ep files stand in
+# for the FunctionFS nodes.
 set -euo pipefail
 
+CONF="${DP_GADGET_CONF:-/etc/droppoint/usb-gadget.conf}"
 GADGET_ROOT="${DP_GADGET_CONFIGFS:-/sys/kernel/config/usb_gadget}"
 UDC_DIR="${DP_GADGET_UDC_DIR:-/sys/class/udc}"
 TTY="${DP_GADGET_TTY:-/dev/ttyGS0}"
+FFS_BASE="${DP_GADGET_FFS:-/dev/usb-ffs}"
+STATE="${DP_GADGET_STATE:-/run/droppoint-usb-gadget}"
+FFS_INIT="${DP_GADGET_FFS_INIT:-/opt/droppoint/bin/droppoint-ffs-init}"
 G="$GADGET_ROOT/droppoint"
 TESTING="${DP_GADGET_CONFIGFS:+1}"
+
+MODE="bulk"
+if [[ -f "$CONF" ]]; then
+    # shellcheck disable=SC1090
+    . "$CONF"
+fi
+case "$MODE" in
+    bulk|vcom|off) ;;
+    *) echo "droppoint-usb-gadget: MODE='$MODE' in $CONF is not one of bulk|vcom|off" >&2; exit 1 ;;
+esac
 
 die() { echo "droppoint-usb-gadget: $*" >&2; exit 1; }
 
 is_bound() { [[ -d "$G" && -n "$(cat "$G/UDC" 2>/dev/null || true)" ]]; }
 
-start() {
+preflight() {
     [[ -n "$TESTING" || $EUID -eq 0 ]] || die "must run as root"
     [[ -n "$TESTING" ]] || modprobe libcomposite 2>/dev/null || true
     [[ -d "$GADGET_ROOT" ]] || die "USB gadget support is not enabled ($GADGET_ROOT missing) — add 'dtoverlay=dwc2,dr_mode=peripheral' to /boot/firmware/config.txt and reboot"
-    local udc
-    udc="$(ls "$UDC_DIR" 2>/dev/null | head -1 || true)"
-    [[ -n "$udc" ]] || die "no USB device controller found — this port cannot act as a USB device; use a USB-to-TTL adapter instead"
-    if is_bound; then echo "droppoint-usb-gadget: already running on $(cat "$G/UDC")"; return 0; fi
+    ls "$UDC_DIR"/* >/dev/null 2>&1 || die "no USB device controller found — this port cannot act as a USB device; use a USB-to-TTL adapter instead"
+}
 
-    mkdir -p "$G/strings/0x409" "$G/configs/c.1/strings/0x409" "$G/functions/acm.gs0"
+udc_name() { basename "$(ls "$UDC_DIR"/* | head -1)"; }
+
+gadget_strings() {
     echo 0x2ca3 > "$G/idVendor"
-    echo 0xf002 > "$G/idProduct"
+    echo "$1"   > "$G/idProduct"
     echo 0x0001 > "$G/bcdDevice"
     echo 0x0200 > "$G/bcdUSB"
     echo 0xEF   > "$G/bDeviceClass"
     echo 0x02   > "$G/bDeviceSubClass"
     echo 0x01   > "$G/bDeviceProtocol"
-    echo "droppoint"           > "$G/strings/0x409/serialnumber"
-    echo "DropPoint"           > "$G/strings/0x409/manufacturer"
-    echo "DropPoint PSDK link" > "$G/strings/0x409/product"
+    echo "droppoint"   > "$G/strings/0x409/serialnumber"
+    echo "DropPoint"   > "$G/strings/0x409/manufacturer"
+    echo "$2"          > "$G/strings/0x409/product"
     echo 0x80  > "$G/configs/c.1/bmAttributes"
     echo 250   > "$G/configs/c.1/MaxPower"
-    echo "ACM0" > "$G/configs/c.1/strings/0x409/configuration"
-    [[ -e "$G/configs/c.1/acm.gs0" ]] || ln -s "$G/functions/acm.gs0" "$G/configs/c.1/acm.gs0"
-    echo "$udc" > "$G/UDC"
+    echo "$3"  > "$G/configs/c.1/strings/0x409/configuration"
+}
 
+remove_gadget() {
+    [[ -d "$G" ]] || return 0
+    echo "" > "$G/UDC" 2>/dev/null || true
+    rm -f "$G/configs/c.1/"*.* 2>/dev/null || true   # function symlinks
+    rmdir "$G/configs/c.1/strings/0x409" "$G/configs/c.1" 2>/dev/null || true
+    rmdir "$G"/functions/* 2>/dev/null || true
+    rmdir "$G/strings/0x409" "$G" 2>/dev/null || true
+    [[ -z "$TESTING" ]] || rm -rf "$G"
+}
+
+start_vcom() {
+    mkdir -p "$G/strings/0x409" "$G/configs/c.1/strings/0x409" "$G/functions/acm.gs0"
+    gadget_strings 0xf002 "DropPoint PSDK link" "ACM0"
+    [[ -e "$G/configs/c.1/acm.gs0" ]] || ln -s "$G/functions/acm.gs0" "$G/configs/c.1/acm.gs0"
+    local udc; udc="$(udc_name)"
+    echo "$udc" > "$G/UDC"
     local i
     for i in $(seq 1 50); do [[ -e "$TTY" ]] && break; sleep 0.1; done
     [[ -e "$TTY" ]] || die "gadget bound to $udc but $TTY did not appear"
@@ -56,23 +101,126 @@ start() {
     echo "droppoint-usb-gadget: up as 2ca3:f002 on $udc — aircraft link is $TTY"
 }
 
-stop() {
-    [[ -d "$G" ]] || { echo "droppoint-usb-gadget: not running"; return 0; }
-    echo "" > "$G/UDC" 2>/dev/null || true
-    rm -rf "$G/configs/c.1/acm.gs0"
-    rmdir "$G/configs/c.1/strings/0x409" "$G/configs/c.1" "$G/functions/acm.gs0" \
-          "$G/strings/0x409" "$G" 2>/dev/null || true
-    [[ -z "$TESTING" ]] || rm -rf "$G"
+stop_vcom() {
+    remove_gadget
     echo "droppoint-usb-gadget: stopped"
 }
 
+start_bulk() {
+    mkdir -p "$G/strings/0x409" "$G/configs/c.1/strings/0x409"
+    local n
+    for n in 1 2 3; do mkdir -p "$G/functions/ffs.bulk$n"; done
+    gadget_strings 0xf001 "DropPoint PSDK bulk" "BULK1+BULK2+BULK3"
+
+    mkdir -p "$STATE"
+    if [[ -n "$TESTING" ]]; then
+        # no real FunctionFS mounts or ep0 protocol off-target — fake the
+        # endpoint nodes the PSDK HAL would open.
+        for n in 1 2 3; do
+            mkdir -p "$FFS_BASE/bulk$n"
+            : > "$FFS_BASE/bulk$n/ep0"
+            : > "$FFS_BASE/bulk$n/ep1"
+            : > "$FFS_BASE/bulk$n/ep2"
+        done
+        : > "$STATE/ffs_init.pid"   # a stopped pid file, not a live one
+    else
+        for n in 1 2 3; do
+            mkdir -p "$FFS_BASE/bulk$n"
+            mount -o mode=0770,uid=droppoint,gid=droppoint \
+                  -t functionfs "bulk$n" "$FFS_BASE/bulk$n"
+        done
+        # ep0 protocol: descriptors + strings per function, held open for
+        # the life of the gadget.
+        "$FFS_INIT" "$FFS_BASE/bulk1" "$FFS_BASE/bulk2" "$FFS_BASE/bulk3" &
+        echo $! > "$STATE/ffs_init.pid"
+    fi
+
+    for n in 1 2 3; do
+        ln -s "$G/functions/ffs.bulk$n" "$G/configs/c.1/ffs.bulk$n"
+    done
+    # The ep1/ep2 nodes appear once the function is enabled.
+    local i ok
+    for i in $(seq 1 50); do
+        ok=1
+        for n in 1 2 3; do
+            [[ -e "$FFS_BASE/bulk$n/ep1" && -e "$FFS_BASE/bulk$n/ep2" ]] || ok=0
+        done
+        [[ $ok -eq 1 ]] && break
+        sleep 0.1
+    done
+    [[ $ok -eq 1 ]] || die "FunctionFS endpoints did not appear under $FFS_BASE"
+    local udc; udc="$(udc_name)"
+    echo "$udc" > "$G/UDC"
+    echo "droppoint-usb-gadget: up as 2ca3:f001 on $udc — bulk endpoints under $FFS_BASE"
+}
+
+stop_bulk() {
+    if [[ -f "$STATE/ffs_init.pid" ]]; then
+        kill "$(cat "$STATE/ffs_init.pid")" 2>/dev/null || true
+        rm -f "$STATE/ffs_init.pid"
+    fi
+    remove_gadget
+    local n
+    for n in 1 2 3; do
+        umount "$FFS_BASE/bulk$n" 2>/dev/null || true
+        [[ -z "$TESTING" ]] || rm -rf "$FFS_BASE/bulk$n"
+        rmdir "$FFS_BASE/bulk$n" 2>/dev/null || true
+    done
+    rmdir "$FFS_BASE" 2>/dev/null || true
+    echo "droppoint-usb-gadget: stopped"
+}
+
+start() {
+    case "$MODE" in
+        off) echo "droppoint-usb-gadget: disabled (MODE=off in $CONF)"; return 0 ;;
+    esac
+    preflight
+    if is_bound; then echo "droppoint-usb-gadget: already running on $(cat "$G/UDC")"; return 0; fi
+    case "$MODE" in
+        vcom) start_vcom ;;
+        bulk) start_bulk ;;
+    esac
+}
+
+stop() {
+    case "$MODE" in
+        off) echo "droppoint-usb-gadget: disabled (MODE=off in $CONF)"; return 0 ;;
+    esac
+    [[ -d "$G" || -f "$STATE/ffs_init.pid" ]] || { echo "droppoint-usb-gadget: not running"; return 0; }
+    case "$MODE" in
+        vcom) stop_vcom ;;
+        bulk) stop_bulk ;;
+    esac
+}
+
 status() {
-    if is_bound; then echo "running on $(cat "$G/UDC"), link $TTY"; else echo "not running"; return 3; fi
+    case "$MODE" in
+        off) echo "droppoint-usb-gadget: disabled (MODE=off in $CONF)"; return 0 ;;
+    esac
+    if is_bound; then
+        echo "running on $(cat "$G/UDC"), mode $MODE"
+    else
+        echo "not running"; return 3
+    fi
+}
+
+run() {
+    case "$MODE" in
+        off)
+            # stay "active" so the unit is happy doing nothing
+            trap 'exit 0' TERM INT
+            while true; do sleep 86400 & wait; done
+            ;;
+    esac
+    start
+    trap 'stop; exit 0' TERM INT
+    while true; do sleep 86400 & wait; done
 }
 
 case "${1:-}" in
     start) start ;;
     stop) stop ;;
     status) status ;;
-    *) die "usage: droppoint-usb-gadget start|stop|status" ;;
+    run) run ;;
+    *) die "usage: droppoint-usb-gadget start|stop|status|run" ;;
 esac

@@ -88,6 +88,10 @@ TEST_CASE("Config: profiles/m4t loads") {
     REQUIRE(cfg.aircraft.model == "M4T");
     REQUIRE(cfg.aircraft.release.backend == util::config::ReleaseBackend::kExternalOperator);
     REQUIRE(!cfg.payloads.empty());
+    // UART pins carry the link as before, plus the computer as a USB-bulk
+    // device on the E-Port kit's USB port for the sight picture.
+    REQUIRE(cfg.aircraft.psdk_link_mode == util::config::PsdkLinkMode::kUartAndUsbBulk);
+    REQUIRE(cfg.aircraft.sight.enabled);
 }
 
 TEST_CASE("Config: profiles/m400 loads") {
@@ -95,10 +99,17 @@ TEST_CASE("Config: profiles/m400 loads") {
     REQUIRE(cfg.aircraft.model == "M400");
     REQUIRE(cfg.aircraft.release.backend == util::config::ReleaseBackend::kExternalOperator);
     REQUIRE(!cfg.payloads.empty());
-    // the shipped build is the Raspberry Pi on the E-Port V2 kit — UART
-    // link, no DJI advanced features; Manifold 3 is the variants/ overlay
+    // the shipped build is the Raspberry Pi on the E-Port V2 kit — USB-bulk
+    // link (the one USB function E-Port V2 allows at a time, and the only
+    // one carrying the sight), no DJI advanced features; Manifold 3 is the
+    // variants/ overlay. uart_* stays for the only_uart fallback.
     REQUIRE(cfg.aircraft.psdk_platform == util::config::PsdkPlatform::kGenericLinux);
-    REQUIRE(cfg.aircraft.psdk_link_mode == util::config::PsdkLinkMode::kOnlyUart);
+    REQUIRE(cfg.aircraft.psdk_link_mode == util::config::PsdkLinkMode::kOnlyUsbBulk);
+    REQUIRE(cfg.aircraft.sight.enabled);
+    REQUIRE(cfg.aircraft.sight.width == 1280);
+    REQUIRE(cfg.aircraft.sight.height == 720);
+    REQUIRE(cfg.aircraft.sight.fps == 10);
+    REQUIRE(cfg.aircraft.sight.bitrate_kbps == 1500);
     REQUIRE(!cfg.aircraft.advanced_features);
     REQUIRE(cfg.aircraft.uart_device == "/dev/serial0");
     REQUIRE(cfg.aircraft.release.mount_limit_kg == 3.0);
@@ -110,8 +121,49 @@ TEST_CASE("Config: m400 Manifold 3 variant overlay loads") {
     const auto cfg = util::config::LoadAll(dir.string());
     REQUIRE(cfg.aircraft.psdk_platform == util::config::PsdkPlatform::kManifold3);
     REQUIRE(cfg.aircraft.psdk_link_mode == util::config::PsdkLinkMode::kOnlyUsbBulk);
+    REQUIRE(cfg.aircraft.sight.enabled);
     REQUIRE(cfg.aircraft.advanced_features);
     REQUIRE(cfg.aircraft.release.kit == "czi_th4");
+}
+
+TEST_CASE("Config: root config dir has no sight block — sight off") {
+    const auto cfg = util::config::LoadAll(ConfigRoot());
+    REQUIRE(!cfg.aircraft.sight.enabled);
+}
+
+TEST_CASE("Config: sight.enabled on a UART-only link is rejected naming both settings") {
+    const auto dir = MutateProfile(ConfigRoot() + "/profiles/m4t", "sight_uart",
+                                   "aircraft.yaml",
+                                   "psdk_link_mode: \"uart_and_usb_bulk\"",
+                                   "psdk_link_mode: \"only_uart\"");
+    REQUIRE(LoadFailsWith(dir, "sight.enabled"));
+    REQUIRE(LoadFailsWith(dir, "psdk_link_mode"));
+}
+
+TEST_CASE("Config: bad sight size / fps / bitrate are rejected") {
+    auto dir = MutateProfile(ConfigRoot() + "/profiles/m400", "sight_size",
+                             "aircraft.yaml", "height: 720", "height: 640");
+    REQUIRE(LoadFailsWith(dir, "960x540"));
+
+    dir = MutateProfile(ConfigRoot() + "/profiles/m400", "sight_fps",
+                        "aircraft.yaml", "fps: 10", "fps: 30");
+    REQUIRE(LoadFailsWith(dir, "fps"));
+
+    dir = MutateProfile(ConfigRoot() + "/profiles/m400", "sight_rate",
+                        "aircraft.yaml", "bitrate_kbps: 1500", "bitrate_kbps: 9000");
+    REQUIRE(LoadFailsWith(dir, "bitrate_kbps"));
+}
+
+TEST_CASE("Config: sight.enabled: false is fine on a UART-only link") {
+    auto dir = MutateProfile(ConfigRoot() + "/profiles/m4t", "sight_off_uart",
+                             "aircraft.yaml", "sight:\n  enabled: true",
+                             "sight:\n  enabled: false");
+    dir = MutateProfile(dir.string(), "sight_off_uart2", "aircraft.yaml",
+                        "psdk_link_mode: \"uart_and_usb_bulk\"",
+                        "psdk_link_mode: \"only_uart\"");
+    const auto cfg = util::config::LoadAll(dir.string());
+    REQUIRE(!cfg.aircraft.sight.enabled);
+    REQUIRE(cfg.aircraft.psdk_link_mode == util::config::PsdkLinkMode::kOnlyUart);
 }
 
 TEST_CASE("Config: overweight payload rejected and names the payload") {
@@ -233,16 +285,10 @@ TEST_CASE("Config: auth_chip enabled on the generic m400 build is rejected") {
     // the shipped m400 profile runs on a generic computer — on the M400 the
     // certified chip lives inside DJI's E-Port V2 coaxial cable.
     const auto dir = MutateProfile(ConfigRoot() + "/profiles/m400", "m400chipgen",
-                                   "aircraft.yaml", "enabled: false", "enabled: true");
+                                   "aircraft.yaml", "auth_chip:\n  enabled: false",
+                                   "auth_chip:\n  enabled: true");
     REQUIRE(LoadFailsWith(dir, "auth_chip"));
     REQUIRE(LoadFailsWith(dir, "E-Port V2"));
-}
-
-TEST_CASE("Config: only_usb_bulk on the generic m400 build is rejected") {
-    const auto dir = MutateProfile(ConfigRoot() + "/profiles/m400", "m400bulk",
-                                   "aircraft.yaml", "psdk_link_mode: \"only_uart\"",
-                                   "psdk_link_mode: \"only_usb_bulk\"");
-    REQUIRE(LoadFailsWith(dir, "manifold3"));
 }
 
 TEST_CASE("Config: mount limit nets the kit weight against every payload") {

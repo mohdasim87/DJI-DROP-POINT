@@ -18,6 +18,25 @@ extern "C" {
 #include "hal_usb_bulk.h"
 }
 
+// The Raspberry Pi variant of the same HAL (identical .c, different header
+// constants — its VID/PID is 0x2CA3/0xF001 and it opens /dev/usb-ffs/
+// bulk{1,2,3}/ep{1,2}, matching the gadget our droppoint-usb-gadget script
+// creates on a generic computer). Compiled with renamed symbols
+// (src/psdk/CMakeLists.txt); the Manifold 3 set keeps its own gadget's
+// names above. Picked per psdk_platform at registration time.
+extern "C" {
+T_DjiReturnCode RaspiHalUsbBulk_Init(T_DjiHalUsbBulkInfo usbBulkInfo,
+                                     T_DjiUsbBulkHandle* usbBulkHandle);
+T_DjiReturnCode RaspiHalUsbBulk_DeInit(T_DjiUsbBulkHandle usbBulkHandle);
+T_DjiReturnCode RaspiHalUsbBulk_WriteData(T_DjiUsbBulkHandle usbBulkHandle,
+                                          const uint8_t* buf, uint32_t len,
+                                          uint32_t* realLen);
+T_DjiReturnCode RaspiHalUsbBulk_ReadData(T_DjiUsbBulkHandle usbBulkHandle,
+                                         uint8_t* buf, uint32_t len,
+                                         uint32_t* realLen);
+T_DjiReturnCode RaspiHalUsbBulk_GetDeviceInfo(T_DjiHalUsbBulkDeviceInfo* deviceInfo);
+}
+
 #include "hal_i2c.h"
 #include "hal_uart.h"
 
@@ -111,34 +130,51 @@ void RegisterPlatformHandlers(const util::config::AircraftConfig& aircraft) {
               "DjiPlatform_RegHalI2cHandler");
     }
 
-    // Transport: exactly one link per build config.
-    switch (aircraft.psdk_link_mode) {
-        case util::config::PsdkLinkMode::kOnlyUart: {
-            ConfigureUartHal(aircraft.uart_device,
-                             static_cast<std::uint16_t>(aircraft.uart_usb_vid),
-                             static_cast<std::uint16_t>(aircraft.uart_usb_pid));
-            T_DjiHalUartHandler uart{};
-            FillUartHandler(&uart);
-            Check(DjiPlatform_RegHalUartHandler(&uart), "DjiPlatform_RegHalUartHandler");
-            break;
-        }
-        case util::config::PsdkLinkMode::kOnlyUsbBulk: {
-            // DJI's own Manifold 3 functionfs HAL, compiled from the PSDK
-            // checkout (CONFIG_HARDWARE_CONNECTION = ONLY_USB_BULK in the
-            // manifold3 sample registers only this transport).
-            T_DjiHalUsbBulkHandler bulk{};
+    // Transport: the links psdk_link_mode asks for. The USB-bulk HAL has
+    // two compiled variants (see top of file): Manifold 3's own gadget, or
+    // the Raspberry Pi layout our gadget script creates on a generic
+    // computer.
+    const auto register_uart = [&]() {
+        ConfigureUartHal(aircraft.uart_device,
+                         static_cast<std::uint16_t>(aircraft.uart_usb_vid),
+                         static_cast<std::uint16_t>(aircraft.uart_usb_pid));
+        T_DjiHalUartHandler uart{};
+        FillUartHandler(&uart);
+        Check(DjiPlatform_RegHalUartHandler(&uart), "DjiPlatform_RegHalUartHandler");
+    };
+    const auto register_bulk = [&]() {
+        T_DjiHalUsbBulkHandler bulk{};
+        if (aircraft.psdk_platform == util::config::PsdkPlatform::kManifold3) {
             bulk.UsbBulkInit = HalUsbBulk_Init;
             bulk.UsbBulkDeInit = HalUsbBulk_DeInit;
             bulk.UsbBulkWriteData = HalUsbBulk_WriteData;
             bulk.UsbBulkReadData = HalUsbBulk_ReadData;
             bulk.UsbBulkGetDeviceInfo = HalUsbBulk_GetDeviceInfo;
-            Check(DjiPlatform_RegHalUsbBulkHandler(&bulk), "DjiPlatform_RegHalUsbBulkHandler");
-            break;
+        } else {
+            bulk.UsbBulkInit = RaspiHalUsbBulk_Init;
+            bulk.UsbBulkDeInit = RaspiHalUsbBulk_DeInit;
+            bulk.UsbBulkWriteData = RaspiHalUsbBulk_WriteData;
+            bulk.UsbBulkReadData = RaspiHalUsbBulk_ReadData;
+            bulk.UsbBulkGetDeviceInfo = RaspiHalUsbBulk_GetDeviceInfo;
         }
+        Check(DjiPlatform_RegHalUsbBulkHandler(&bulk), "DjiPlatform_RegHalUsbBulkHandler");
+    };
+    switch (aircraft.psdk_link_mode) {
+        case util::config::PsdkLinkMode::kOnlyUart:
+            register_uart();
+            break;
+        case util::config::PsdkLinkMode::kUartAndUsbBulk:
+            register_uart();
+            register_bulk();
+            break;
+        case util::config::PsdkLinkMode::kOnlyUsbBulk:
+            register_bulk();
+            break;
         default:
             throw std::runtime_error(
                 "PSDK platform init: aircraft.yaml psdk_link_mode is not supported by this "
-                "build — only 'only_uart' and 'only_usb_bulk' are implemented");
+                "build — 'only_uart', 'uart_and_usb_bulk' and 'only_usb_bulk' are "
+                "implemented; the network modes are not");
     }
 
     T_DjiLoggerConsole printConsole{};

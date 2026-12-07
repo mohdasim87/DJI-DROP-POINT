@@ -304,28 +304,39 @@ jobs:
           bash scripts/ci/check_sight_stream.sh hover.h264 1280 720 10
           bash scripts/ci/check_sight_stream.sh crosswind.h264 1280 720 10
 
+      # The tool vendors an old FFmpeg/x264 that does not build with the
+      # runner's current binutils (inline-asm constraint errors) — build and
+      # run it inside ubuntu:20.04, the toolchain era it was written for.
       - name: DJI stream check tool
         shell: bash
         run: |
           set -euxo pipefail
-          git clone https://github.com/dji-sdk/DJIPSDKVideoStreamCheckTool /tmp/dji-check
-          git -C /tmp/dji-check checkout 56a6521a4da8a316be6fabac3ec6bf581f00774d
-          cmake -S /tmp/dji-check/project -B /tmp/dji-check/project/build \
-            -DCMAKE_BUILD_TYPE=Release
-          cmake --build /tmp/dji-check/project/build --parallel
-          TOOL="$(find /tmp/dji-check -name stream_check_tool -type f | head -1)"
-          echo "tool=$TOOL"
-          [ -x "$TOOL" ]
-          rc=0
-          for f in hover.h264 crosswind.h264; do
-            echo "=== DJI-H264 check: $f ==="
-            "$TOOL" -f -i "$f" -t DJI-H264 2>&1 | tee "$f.check.txt" || rc=1
-            if ! grep -q "all frames has passed" "$f.check.txt"; then
-              echo "::error::DJI stream check did not pass for $f"
-              rc=1
-            fi
-          done
-          exit $rc
+          docker run --rm -v "$PWD:/work" -w /work ubuntu:20.04 bash -c '
+            set -euxo pipefail
+            export DEBIAN_FRONTEND=noninteractive
+            apt-get update
+            apt-get install -y --no-install-recommends \
+              build-essential cmake git ca-certificates pkg-config
+            git clone https://github.com/dji-sdk/DJIPSDKVideoStreamCheckTool \
+              /tmp/dji-check
+            git -C /tmp/dji-check checkout \
+              56a6521a4da8a316be6fabac3ec6bf581f00774d
+            cmake -S /tmp/dji-check/project -B /tmp/dji-check/project/build
+            cmake --build /tmp/dji-check/project/build --parallel
+            TOOL="$(find /tmp/dji-check -name stream_check_tool -type f | head -1)"
+            echo "tool=$TOOL"
+            [ -x "$TOOL" ]
+            rc=0
+            for f in hover.h264 crosswind.h264; do
+              echo "=== DJI-H264 check: $f ==="
+              "$TOOL" -f -i "$f" -t DJI-H264 2>&1 | tee "$f.check.txt" || rc=1
+              if ! grep -q "all frames has passed" "$f.check.txt"; then
+                echo "::error::DJI stream check did not pass for $f"
+                rc=1
+              fi
+            done
+            exit $rc
+          '
 
       - name: Upload sight streams
         if: always()

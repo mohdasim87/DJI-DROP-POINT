@@ -112,25 +112,57 @@ if [ "$profile" = m400 ]; then
   grep -q 'psdk_platform: "generic_linux"' "$CFGDIR/aircraft.yaml"
   grep -q 'companion computer: generic Linux' "$TMPD/st-$profile.log"
 fi
-# the USB-VCOM gadget helper ships in both debs but is never enabled — the
-# customer enables it only for the direct-USB link option
+# the USB gadget helper ships in both debs and is enabled by postinst —
+# MODE comes from its site conf, bulk by default (the sight video link)
 test -f "$ROOT/lib/systemd/system/droppoint-usb-gadget.service"
-test ! -e \
+test -e \
   "$ROOT/etc/systemd/system/multi-user.target.wants/droppoint-usb-gadget.service"
-if [ "$profile" = m400 ]; then
-  GAD="$TMPD/gadget"
-  mkdir -p "$GAD/configfs" "$GAD/udc"
+test -e \
+  "$ROOT/etc/systemd/system/multi-user.target.wants/droppoint.service"
+grep -q '^MODE=bulk' "$ROOT/etc/droppoint/usb-gadget.conf"
+# the sight video is on in both shipped profiles' self-test output
+grep -q 'sight video: on' "$TMPD/st-$profile.log"
+# the FunctionFS ep0 writer ships and can dump its descriptor blob
+"$BIN/droppoint-ffs-init" --dump | tee "$TMPD/ffs-dump.log"
+grep -q 'descriptors (66 bytes)' "$TMPD/ffs-dump.log"
+if [ "$profile" = m400 ] || [ "$profile" = m4t ]; then
+  # gadget dry-run, bulk mode: 2ca3:f001 + three ffs functions + fake endpoints
+  GAD="$TMPD/gadget-bulk"
+  mkdir -p "$GAD/configfs" "$GAD/udc" "$GAD/ffs" "$GAD/state"
+  : > "$GAD/udc/dummy.0"
+  printf 'MODE=bulk\n' > "$GAD/conf"
+  DP_GADGET_CONF="$GAD/conf" DP_GADGET_CONFIGFS="$GAD/configfs" \
+    DP_GADGET_UDC_DIR="$GAD/udc" DP_GADGET_FFS="$GAD/ffs" \
+    DP_GADGET_STATE="$GAD/state" "$BIN/droppoint-usb-gadget" start
+  grep -q '0x2ca3' "$GAD/configfs/droppoint/idVendor"
+  grep -q '0xf001' "$GAD/configfs/droppoint/idProduct"
+  test -d "$GAD/configfs/droppoint/functions/ffs.bulk1"
+  test -d "$GAD/configfs/droppoint/functions/ffs.bulk2"
+  test -d "$GAD/configfs/droppoint/functions/ffs.bulk3"
+  test -e "$GAD/ffs/bulk1/ep1" && test -e "$GAD/ffs/bulk1/ep2"
+  test -e "$GAD/ffs/bulk3/ep1" && test -e "$GAD/ffs/bulk3/ep2"
+  DP_GADGET_CONF="$GAD/conf" DP_GADGET_CONFIGFS="$GAD/configfs" \
+    DP_GADGET_UDC_DIR="$GAD/udc" DP_GADGET_FFS="$GAD/ffs" \
+    DP_GADGET_STATE="$GAD/state" "$BIN/droppoint-usb-gadget" status
+  DP_GADGET_CONF="$GAD/conf" DP_GADGET_CONFIGFS="$GAD/configfs" \
+    DP_GADGET_UDC_DIR="$GAD/udc" DP_GADGET_FFS="$GAD/ffs" \
+    DP_GADGET_STATE="$GAD/state" "$BIN/droppoint-usb-gadget" stop
+  # and vcom mode: 2ca3:f002 + the ttyGS0 serial node
+  GAD="$TMPD/gadget-vcom"
+  mkdir -p "$GAD/configfs" "$GAD/udc" "$GAD/state"
   : > "$GAD/udc/dummy.0"
   : > "$GAD/ttyGS0"
-  DP_GADGET_CONFIGFS="$GAD/configfs" DP_GADGET_UDC_DIR="$GAD/udc" \
-    DP_GADGET_TTY="$GAD/ttyGS0" "$BIN/droppoint-usb-gadget" start
-  grep -q '0x2ca3' "$GAD/configfs/droppoint/idVendor"
+  printf 'MODE=vcom\n' > "$GAD/conf"
+  DP_GADGET_CONF="$GAD/conf" DP_GADGET_CONFIGFS="$GAD/configfs" \
+    DP_GADGET_UDC_DIR="$GAD/udc" DP_GADGET_TTY="$GAD/ttyGS0" \
+    DP_GADGET_STATE="$GAD/state" "$BIN/droppoint-usb-gadget" start
   grep -q '0xf002' "$GAD/configfs/droppoint/idProduct"
-  DP_GADGET_CONFIGFS="$GAD/configfs" DP_GADGET_UDC_DIR="$GAD/udc" \
-    DP_GADGET_TTY="$GAD/ttyGS0" "$BIN/droppoint-usb-gadget" status
-  DP_GADGET_CONFIGFS="$GAD/configfs" DP_GADGET_UDC_DIR="$GAD/udc" \
-    DP_GADGET_TTY="$GAD/ttyGS0" "$BIN/droppoint-usb-gadget" stop
+  DP_GADGET_CONF="$GAD/conf" DP_GADGET_CONFIGFS="$GAD/configfs" \
+    DP_GADGET_UDC_DIR="$GAD/udc" DP_GADGET_TTY="$GAD/ttyGS0" \
+    DP_GADGET_STATE="$GAD/state" "$BIN/droppoint-usb-gadget" stop
 fi
+# the shipped licences bundle is installed where the manual says
+test -f "$ROOT/opt/droppoint/THIRD_PARTY_NOTICES.md"
 # the report the ROOT run wrote must have been adopted into the log dir's
 # ownership — the service user can overwrite it
 runuser -u droppoint -- sh -c "test -w '$LOGD/selftest.txt'"
