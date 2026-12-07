@@ -334,6 +334,60 @@ TEST_CASE("Sight map: far marker clamps to the outer ring") {
     RequireNear(d, l.map_radius_px, 2.0, "clamped marker distance from centre");
 }
 
+TEST_CASE("Sight map: caution band never covers the ring or the N marker") {
+    // With a caution line shown, the amber band must not paint over the top
+    // of the map: no map-square/ring pixel may lie inside the banner +
+    // caution rows, and the "N" glyph block must sit below them.
+    for (const SightOptions opts : {SightOptions{1280, 720}, SightOptions{960, 540}}) {
+        const double sy = opts.height / 720.0;
+        const int banner_h = static_cast<int>(64 * sy);
+        const int caution_h = static_cast<int>(28 * sy);
+        const int band_bottom = banner_h + caution_h;  // first free row
+
+        SightState s = BaseState();  // yaw = nose north -> N sits at the top
+        s.caution = "LOW BATTERY - WIND NEAR LIMIT";
+        s.target_valid = true;
+        s.target = {0, 20, 0};
+        s.impact_valid = true;
+        s.impact_if_released_now = {5, 0, 0};
+
+        SightRenderer r(opts);
+        Frame f;
+        const auto& l = r.Render(s, &f);
+        char what[128];
+        std::snprintf(what, sizeof(what), "map square clears bands (%dx%d)",
+                      opts.width, opts.height);
+        Require(l.map_cy - l.map_radius_px - static_cast<int>(14 * sy) >= band_bottom,
+                what);
+
+        // Pixel-level: the banner/caution rows contain only banner, amber and
+        // their text colours — never map-square or ring luma.
+        const int mapbg_y = FromRgb(22, 28, 38).y;
+        const int ring_y = FromRgb(90, 100, 115).y;
+        for (int y = 0; y < band_bottom; ++y) {
+            for (int x = 0; x < f.width; ++x) {
+                const int yy = f.y[static_cast<std::size_t>(y) * f.width + x];
+                Require(std::abs(yy - mapbg_y) > 4 && std::abs(yy - ring_y) > 6,
+                        "map pixel inside banner/caution rows");
+            }
+        }
+
+        // The N block (glyph at map north, just inside the outer ring, drawn
+        // 8 px up/left of its anchor) must lie entirely below the bands and
+        // actually contain lit pixels.
+        const int nx = l.map_cx;
+        const int ny = l.map_cy - (l.map_radius_px - 16);  // north = up
+        Require(ny - 8 >= band_bottom, "N glyph overlaps the bands");
+        int lit = 0;
+        for (int y = ny - 8; y < ny + 8; ++y) {
+            for (int x = nx - 8; x < nx + 8; ++x) {
+                if (f.y[static_cast<std::size_t>(y) * f.width + x] > 200) ++lit;
+            }
+        }
+        Require(lit > 0, "N glyph drew nothing");
+    }
+}
+
 // --- PNG -----------------------------------------------------------------
 
 std::uint32_t Crc32(const std::uint8_t* d, std::size_t n) {

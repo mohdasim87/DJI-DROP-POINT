@@ -38,6 +38,12 @@ struct ReleaseManagerInputs {
     bool release_window_open = false; // predicted miss inside payload target_radius_m
     double release_hold_s = 1.5;      // how long to hold the fired state before SetSafe
     bool auto_release_allowed = true; // false when the release backend is operator-actuated
+    // Hover gross-error protection: hover mode AND (forward prediction
+    // invalid OR miss-now beyond gate_thresholds.max_solution_divergence_m).
+    // A software-actuated press while blocked is refused (not fired); an
+    // operator-actuated press is bookkeeping for a drop that already
+    // happened and is always accepted.
+    bool hover_release_blocked = false;
 };
 
 class ReleaseManager {
@@ -55,6 +61,12 @@ public:
 
     bool JustFired() const { return just_fired_; }
 
+    // True for 3 s after a refused hover press — the floating window and
+    // the sight caution carry "!! RELEASE REFUSED" while this holds.
+    bool ReleaseRefused(std::uint64_t now_us) const {
+        return now_us < release_refused_until_us_;
+    }
+
 private:
     void EmitCueIfDue(double time_to_release_s);
     void ResetCues() {
@@ -71,6 +83,7 @@ private:
     bool just_fired_ = false;
     bool auto_armed_announced_ = false;  // "auto armed" spoken once per arm
     std::uint64_t fired_at_us_ = 0;
+    std::uint64_t release_refused_until_us_ = 0;
 };
 
 }  // namespace droppoint::app

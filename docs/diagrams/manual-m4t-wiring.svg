@@ -24,17 +24,27 @@
   <line x1="290" y1="160" x2="320" y2="160" stroke="#555" stroke-width="9"/>
   <line x1="290" y1="160" x2="320" y2="160" stroke="#999" stroke-width="5"/>
 
+  <!-- USB cable: E-Port kit USB port -> Pi micro-USB (USB port) — carries
+       the sight picture; can also power the Pi -->
+  <path d="M 480 80 L 480 40 L 1000 40 L 1000 60" fill="none" stroke="#6a4c93" stroke-width="9" stroke-linejoin="round"/>
+  <path d="M 480 80 L 480 40 L 1000 40 L 1000 60" fill="none" stroke="#b79fd8" stroke-width="5" stroke-linejoin="round"/>
+  <circle cx="480" cy="80" r="6" fill="#6a4c93"/>
+  <circle cx="1000" cy="60" r="6" fill="#6a4c93"/>
+  <text class="lg" x="500" y="32">kit USB port</text>
+  <text class="lg" x="995" y="32" text-anchor="end">Pi micro-USB marked USB</text>
+  <text class="lg" x="718" y="66" text-anchor="middle">USB — sight picture + power</text>
+
   <!-- ===================== E-Port dev kit ===================== -->
   <rect class="box" x="320" y="80" width="300" height="210" rx="10"/>
   <text class="title" x="446" y="115" text-anchor="middle">E-Port Development Kit</text>
   <text class="sub" x="446" y="142" text-anchor="middle">USB mode switch = Host</text>
   <text class="sub" x="446" y="164" text-anchor="middle">E-Port dip switch = ON</text>
   <!-- ports on the right edge: label inside, wire starts at edge dot -->
-  <text class="port" x="596" y="128" text-anchor="end">TX</text>
+  <text class="port" x="596" y="145" text-anchor="end">TX</text>
   <text class="port" x="596" y="172" text-anchor="end">RX</text>
   <text class="port" x="596" y="216" text-anchor="end">GND</text>
   <text class="port" x="596" y="260" text-anchor="end">5 V</text>
-  <circle cx="612" cy="123" r="5" fill="#1d6fd1"/>
+  <circle cx="612" cy="140" r="5" fill="#1d6fd1"/>
   <circle cx="612" cy="167" r="5" fill="#0f9d8f"/>
   <circle cx="612" cy="211" r="5" fill="#222222"/>
   <circle cx="612" cy="255" r="5" fill="#c1121f"/>
@@ -120,7 +130,7 @@
   <text class="sub" x="1000" y="640" text-anchor="middle">— all grounds are common</text>
 
   <!-- ===================== wires: dev kit -> pi ===================== -->
-  <path d="M 617 123 C 735 123, 735 561, 870 561" fill="none" stroke="#1d6fd1" stroke-width="3.5"/>
+  <path d="M 617 140 C 735 140, 735 561, 870 561" fill="none" stroke="#1d6fd1" stroke-width="3.5"/>
   <path d="M 617 167 C 730 167, 730 457, 870 457" fill="none" stroke="#0f9d8f" stroke-width="3.5"/>
   <path d="M 617 211 C 725 211, 725 353, 870 353" fill="none" stroke="#222222" stroke-width="3.5"/>
   <path d="M 617 255 C 720 255, 720 197, 870 197" fill="none" stroke="#c1121f" stroke-width="3.5"/>

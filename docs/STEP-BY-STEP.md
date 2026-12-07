@@ -72,6 +72,7 @@ kits"), then tick each line when you have it:
 | DJI E-Port Development Kit | 1 | Adapter board (about 27 g) and E-Port coaxial cable. Gives a 3.3 V UART, USB and 5 V / 12 V power | |
 | DJI SDK Certified Chip | 1 | Required on the Matrice 4T. DFN8 2 × 3 mm part: also buy a DFN8 2×3 socket adapter, or have it soldered to a small breakout board | |
 | Raspberry Pi Zero 2 W | 1 | About 11 g. Any ARM64 Linux computer with a UART, I2C and one free GPIO will do | |
+| USB cable, board's USB port to the Pi's micro-USB data port | 1 | Carries the sight picture to Pilot 2 (and can power the Pi — Step A3). Counts toward the 200 g | |
 | microSD card, 16 GB or larger | 1 | For the computer's operating system | |
 | Jumper wires, 2.54 mm | about 10 | Keep them short; secure with tape or heat-shrink | |
 | Drop kit | 1 | JZ AD2 (43 g), CZI FT4-P (50 g) or CZI TH2 (70 g) | |
@@ -96,11 +97,14 @@ The lines to add:
 enable_uart=1
 dtoverlay=disable-bt
 dtparam=i2c_arm=on
+dtoverlay=dwc2,dr_mode=peripheral
 ```
 
 `disable-bt` frees the Pi's full UART for the aircraft link; the default
 mini-UART is not reliable at 921600 baud. The I2C line is for the
-certified chip you wire in Step A4.
+certified chip you wire in Step A4. `dwc2,dr_mode=peripheral` turns the
+Pi's micro-USB port marked USB into a USB device — the USB cable you plug
+in Step A3 carries the sight picture over it.
 
 **You should see:** `/dev/serial0` and `/dev/i2c-1` exist after the
 reboot.
@@ -125,7 +129,16 @@ Check the kit's 5 V output with a multimeter before connecting the Pi.
 The E-Port coaxial USB-C cable is not keyed: if the kit does not power
 up, one end is reversed — flip the other end to match.
 
-**You should see:** 5 V on the kit's 5 V output.
+Then add the USB cable for the sight picture — from the kit's USB port to
+the Pi's micro-USB port marked **USB** (not PWR). The cable also carries
+5 V: try powering the Pi from the cable alone — boot it with the 5 V
+jumper left off and confirm it starts. If the Pi does not boot reliably
+from the cable, put the 5 V jumper back and fit a **USB power blocker**
+(passes data, blocks the 5 V line) in the USB cable so the two supplies
+are not joined. Confirm on the bench that the link still comes up.
+
+**You should see:** 5 V on the kit's 5 V output, and after the install
+step `ls /dev/usb-ffs/bulk1` lists `ep0 ep1 ep2`.
 
 ### Step A4 — Wire the SDK Certified Chip
 
@@ -188,6 +201,8 @@ sudo nano /opt/droppoint/config/aircraft.yaml
 | Setting | Set it to |
 |---|---|
 | `uart_device` | `/dev/serial0` |
+| `psdk_link_mode` | `uart_and_usb_bulk` (already set in this profile) |
+| `sight.enabled` | `true` (already set in this profile) |
 | `onboard_equipment_kg` | The weight from Step A5, in kilograms |
 | `release.kit` | Your kit: `jz_ad2`, `czi_ft4p` or `czi_th2` |
 | `auth_chip.enabled` | `true` (already set in this profile) |
@@ -281,15 +296,28 @@ everything works during the trial. To keep it running:
 
 #### Part 4 — Test and fly
 
-Steps A16 to A18 — prove it on the bench, calibrate, then fly.
+Steps A16 to A19 — prove it on the bench, calibrate, then fly.
 
-### Step A16 — Bench test — before any flight
+### Step A16 — Open the DropPoint sight view
+
+DropPoint also appears in Pilot 2 as a **camera view**: the DropPoint
+sight — a top-down picture with the predicted landing point. Switch to it
+the same way Pilot 2 switches between the aircraft's cameras. Chapter 11
+of the Setup Manual explains every element.
+
+**You should see:** the map with the aircraft symbol and `-- NO TARGET`
+on the banner. The IMPACT marker is **yellow while it is off the target
+and green when it is on it** — you fly until it is green, then drop. If
+the view does not appear, the USB cable from Step A3 is not up — check
+`ls /dev/usb-ffs/bulk1` and `systemctl status droppoint-usb-gadget`.
+
+### Step A17 — Bench test — before any flight
 
 Do this indoors or on the ground with **propellers removed** and **no
 payload on the hooks**.
 
 1. Power on. DropPoint's status window appears in Pilot 2 and reads
-   `-- NO TARGET`.
+   `-- NO TARGET`; the sight view shows the same.
 2. Press each control once and confirm the status window reacts.
 3. Check the attitude signs in the log: tilt the nose down and pitch
    should go negative; roll right and roll should go positive; point the
@@ -300,7 +328,7 @@ payload on the hooks**.
 
 Stop and resolve anything that does not behave as described.
 
-### Step A17 — First flights and calibration
+### Step A18 — First flights and calibration
 
 1. **Wind estimate.** Hover in a wind you have measured with a hand
    anemometer. Adjust `cda_airframe` in `aircraft.yaml` until DropPoint's
@@ -311,15 +339,20 @@ Stop and resolve anything that does not behave as described.
 3. Keep people clear of the drop area at all times. Follow your aviation
    authority's rules for dropping objects from an aircraft.
 
-### Step A18 — Fly a drop
+### Step A19 — Fly a drop
 
 1. Start DropPoint before take-off and wait for its window in Pilot 2.
 2. Climb to the release height and **hover for at least 5 seconds**.
 3. Put the crosshair on the landing spot. SET TARGET, check the range
    and bearing shown, CONFIRM.
-4. ARM. Follow the steering line, for example `>> MOVE 4.0m BRG 265`,
-   until the window reads `>> DROP OK`.
-5. Trigger the drop kit, then press RELEASE to log the drop.
+4. Switch to the DropPoint sight view and ARM. Fly so the IMPACT marker
+   sits on the target — or follow the steering line, for example
+   `>> MOVE 4.0m BRG 265` — until the marker turns green and the window
+   reads `>> DROP OK`.
+5. Trigger the drop kit, then press RELEASE to log the drop. On a kit
+   DropPoint triggers itself, a press while the marker sits more than
+   about 25 m off the target is refused instead — `RELEASE REFUSED -
+   MOVE CLOSER TO TARGET`; fly closer and press again.
 
 {{shot:s9-floating-window|Text exactly as DropPoint sends it; shown here outside DJI Pilot 2.}}
 
@@ -341,7 +374,9 @@ kits"), then tick each line when you have it:
 |---|---|---|---|
 | Zenmuse H30 or H30T | 1 | Camera and gimbal | |
 | DJI E-Port V2 Development Kit with E-Port V2 coaxial cable | 1 | The certified chip is built into DJI's coaxial cable. The board gives USB and 5 V / 12 V power on XT30 connectors | |
-| Link to the computer — ONE of the two options in Step B4 | 1 | USB-to-TTL serial module (FT232 or CP2102, 3.3 V) + jumper wires + XT30 pigtail — OR a USB data cable from the board's USB port to the Pi's device port (Pi Zero 2 W micro-USB data port, Pi 4/5 USB-C) | |
+| USB data cable, board's USB port to the Pi's device port | 1 | The standard link (commands and the sight picture): Pi Zero 2 W micro-USB port marked USB, Pi 4/5 USB-C. On a Pi Zero 2 W or Pi 4 it also powers the computer | |
+| USB power blocker (data pass-through, no 5 V) | 1, Raspberry Pi 5 only | The Pi 5 wants 3 A — power it from the 5 V XT30 and block the cable's 5 V (Step B4) | |
+| USB-to-TTL serial module (FT232 or CP2102, 3.3 V) + jumper wires + XT30 pigtail | 1, text-only alternative only | Only for the text-only link without the marker picture (Step B4) | |
 | Raspberry Pi 5, 4 or Zero 2 W, or another 64-bit ARM Linux board | 1 | glibc 2.31 or newer | |
 | microSD card | 1 | For the computer's operating system | |
 | Drop kit | 1 | CZI TH4 V3, JZ PTS4, JZ UT4A, JZ PL10, DroMight Talon or Cybowindow 4-hook | |
@@ -351,32 +386,24 @@ kits"), then tick each line when you have it:
 
 ### Step B2 — Prepare the Raspberry Pi
 
-Two variants — follow the one for your board.
-
-**Raspberry Pi Zero 2 W or Pi 4:**
+The standard link to the aircraft is one USB cable — the Pi only needs
+its USB device mode turned on.
 
 1. Flash **Raspberry Pi OS Lite (64-bit)** to the microSD card with
    Raspberry Pi Imager. In the imager's settings set a user name and
    password, your Wi-Fi, and enable SSH.
 2. Boot the Pi, log in over SSH, open `/boot/firmware/config.txt` and add
-   `enable_uart=1` and `dtoverlay=disable-bt`. Do not add the I2C line —
-   the certified chip is inside DJI's E-Port V2 coaxial cable, so nothing
-   is wired to the I2C bus on this build.
-3. Run `sudo raspi-config`, choose *Interface Options → Serial Port*,
-   answer **No** to a login shell over serial and **Yes** to the serial
-   hardware.
-4. Reboot and check `/dev/serial0` exists.
+   `dtoverlay=dwc2,dr_mode=peripheral` under `[all]`, then reboot. This
+   turns the Pi's USB device port (Pi Zero 2 W: the micro-USB port marked
+   USB, not PWR; Pi 4 / Pi 5: the USB-C port) into the link to the
+   aircraft.
 
-**Raspberry Pi 5:** flash the card and log in as in step 1 above. The
-header UART is different on this board, so the next steps differ:
+No UART or I2C setup is needed for this build — the certified chip is
+inside DJI's E-Port V2 coaxial cable. (The UART lines only matter for
+the text-only alternatives in Step B4.)
 
-1. Edit `/boot/firmware/config.txt`: under `[all]` add only
-   `dtparam=uart0=on` — do **not** add `enable_uart=1` or
-   `dtoverlay=disable-bt` (they are not needed on a Pi 5).
-2. `sudo raspi-config` → Interface Options → Serial Port: login shell
-   over serial **No**, serial hardware enabled **Yes**.
-3. Reboot and check `/dev/ttyAMA0` exists. On a Pi 5 `/dev/serial0` is
-   the 3-pin debug connector, not the header pins — do not use it.
+**You should see:** after the install step, `ls /dev/usb-ffs/bulk1`
+lists `ep0 ep1 ep2`.
 
 ### Step B3 — Fit the aircraft hardware
 
@@ -402,44 +429,37 @@ everything on its hooks at once:
 
 ### Step B4 — Connect the computer
 
-Two ways to carry the serial link — pick one.
+The standard link is one USB cable: it carries the commands to the
+aircraft and the sight picture back to Pilot 2.
 
-**Option A — USB-to-TTL adapter**
+{{diagram:manual-m400-direct-usb|Guide B, standard link. One USB cable carries commands and the sight video.}}
 
-{{diagram:manual-m400-generic|Guide B, Option A. The USB-to-TTL module turns the E-Port V2's USB into a serial link.}}
-
-Plug the USB-to-TTL module into the board's USB port and wire its serial
-side to the Pi:
-
-| USB-to-TTL module | To Raspberry Pi | Pi header pin |
-|---|---|---|
-| TXD | GPIO15 (RXD) | 10 |
-| RXD | GPIO14 (TXD) | 8 |
-| GND | GND | 6 |
-
-Power the Pi from the board's 5 V XT30 output (pins 2 and 6 on the Pi).
-Measure it first — on a Raspberry Pi 5 use this only if the output holds
-5 V under load: the Pi 5 wants a supply of at least 3 A.
-
-**Option B — direct USB cable (USB VCOM)**
-
-{{diagram:manual-m400-direct-usb|Guide B, Option B. Data and power on one cable; the link appears as /dev/ttyGS0.}}
-
-1. Add `dtoverlay=dwc2,dr_mode=peripheral` under `[all]` in
-   `/boot/firmware/config.txt` and reboot.
-2. Cable the board's USB port to the Pi's device port (Pi Zero 2 W
-   micro-USB data port, Pi 4/5 USB-C).
-3. Enable the link service and check the device appears:
+1. Cable the board's USB port to the Pi's USB device port (Pi Zero 2 W
+   micro-USB port marked **USB**, not PWR; Pi 4 / Pi 5 USB-C), with the
+   dwc2 line from Step B2 in place.
+2. The `droppoint` package brings the link service up by itself — it runs
+   `droppoint-usb-gadget` in `MODE=bulk` from
+   `/etc/droppoint/usb-gadget.conf`. Check it:
 
 ```
-sudo systemctl enable --now droppoint-usb-gadget
-ls /dev/ttyGS0
+ls /dev/usb-ffs/bulk1
+systemctl status droppoint-usb-gadget
 ```
 
-**You should see:** `/dev/ttyGS0` listed. The cable also powers the Pi —
-do not also feed 5 V from the XT30. Option B suits the Pi Zero 2 W best:
-one cable does data and power. A Raspberry Pi 5 needs more current than a
-USB data port normally supplies — use Option A on a Pi 5.
+**You should see:** `ep0 ep1 ep2` listed by `ls`, and the service
+running. On a Pi Zero 2 W and Pi 4 the same cable powers the computer —
+do not also feed 5 V from the XT30. A **Raspberry Pi 5** wants a 5 V
+supply of at least 3 A: power it from the board's 5 V XT30 through the
+header (pins 2 and 6) and put a **USB power blocker** (passes data,
+blocks the 5 V line) in the USB cable so the two supplies are not joined.
+Confirm on the bench that the link still comes up.
+
+> **Text-only alternative (no marker picture).** If you only want the
+> text window and controls, either wire a USB-to-TTL serial module to the
+> Pi's header, or run the same USB cable in serial mode — chapter 6.3 of
+> the Setup Manual has the wiring and the settings (`sight.enabled:
+> false`, `psdk_link_mode: only_uart`, `MODE=off` for the adapter or
+> `MODE=vcom` for the cable).
 
 ### Step B5 — Secure and weigh
 
@@ -481,16 +501,17 @@ Edit the aircraft settings:
 sudo nano /opt/droppoint/config/aircraft.yaml
 ```
 
-It is already set up for this build — you normally only touch the
-weight, the kit and, for a CP2102 adapter or Option B, the USB identity:
+It is already set up for the standard USB link and the sight — you
+normally only touch the weight and the kit:
 
 | Setting | Set it to |
 |---|---|
 | `onboard_equipment_kg` | The weight from Step B5, in kilograms |
 | `release.kit` | Your kit (shipped default `czi_th4`) |
 | `release.mount_limit_kg` | The connector's limit from the table in Step B3 (shipped default `3.0`) |
-| `uart_usb_vid`, `uart_usb_pid` | CP2102 adapter: `0x10C4`, `0xEA60`. Option B: `0x2CA3`, `0xF002` |
-| `uart_device` | Option A on a Raspberry Pi 5: `/dev/ttyAMA0`. Option B: `/dev/ttyGS0`. Otherwise leave `/dev/serial0` |
+| `psdk_link_mode` | `only_usb_bulk` (already set in this profile) |
+| `sight.enabled` | `true` (already set in this profile) |
+| `uart_device`, `uart_usb_vid`, `uart_usb_pid` | Text-only alternatives only — see Step B4 |
 
 ### Step B9 — Self-test without the aircraft
 
@@ -501,10 +522,11 @@ sudo -u droppoint /opt/droppoint/bin/droppoint --selftest --no-link --config /op
 {{shot:s5b-selftest-m400|Real capture: the self-test report for this build on an ARM64 Linux machine.}}
 
 **You should see:** a line reading *companion computer: generic Linux,
-aircraft link only_uart on /dev/serial0* with the adapter's USB id in
-brackets, a *kit mount limit* line, and every check `[OK]`, `[INFO]` or
-`[WARN]`. A warning line about the Raspberry Pi 5 means `uart_device` is
-still `/dev/serial0` — set it to `/dev/ttyAMA0` in Step B8.
+aircraft link only_usb_bulk (USB id 2ca3:f001)*, a *sight video: on*
+line, a *kit mount limit* line, and every check `[OK]`, `[INFO]` or
+`[WARN]`. A warning line about `/dev/usb-ffs/bulk1/ep1` means the link
+service is not running — check the dwc2 line from Step B2 and
+`systemctl status droppoint-usb-gadget`.
 
 #### Part 3 — Connect to the aircraft
 
@@ -583,15 +605,28 @@ everything works during the trial. To keep it running:
 
 #### Part 4 — Test and fly
 
-Steps B15 to B17 — prove it on the bench, calibrate, then fly.
+Steps B15 to B18 — prove it on the bench, calibrate, then fly.
 
-### Step B15 — Bench test — before any flight
+### Step B15 — Open the DropPoint sight view
+
+DropPoint also appears in Pilot 2 as a **camera view**: the DropPoint
+sight — a top-down picture with the predicted landing point. Switch to it
+the same way Pilot 2 switches between the aircraft's cameras. Chapter 11
+of the Setup Manual explains every element.
+
+**You should see:** the map with the aircraft symbol and `-- NO TARGET`
+on the banner. The IMPACT marker is **yellow while it is off the target
+and green when it is on it** — you fly until it is green, then drop. If
+the view does not appear, the USB cable from Step B4 is not up — check
+`ls /dev/usb-ffs/bulk1` and `systemctl status droppoint-usb-gadget`.
+
+### Step B16 — Bench test — before any flight
 
 Do this indoors or on the ground with **propellers removed** and **no
 payload on the hooks**.
 
 1. Power on. DropPoint's status window appears in Pilot 2 and reads
-   `-- NO TARGET`.
+   `-- NO TARGET`; the sight view shows the same.
 2. Press each control once and confirm the status window reacts.
 3. Check the attitude signs in the log: tilt the nose down and pitch
    should go negative; roll right and roll should go positive; point the
@@ -602,7 +637,7 @@ payload on the hooks**.
 
 Stop and resolve anything that does not behave as described.
 
-### Step B16 — First flights and calibration
+### Step B17 — First flights and calibration
 
 1. **Wind estimate.** Hover in a wind you have measured with a hand
    anemometer. Adjust `cda_airframe` in `aircraft.yaml` until DropPoint's
@@ -613,15 +648,20 @@ Stop and resolve anything that does not behave as described.
 3. Keep people clear of the drop area at all times. Follow your aviation
    authority's rules for dropping objects from an aircraft.
 
-### Step B17 — Fly a drop
+### Step B18 — Fly a drop
 
 1. Start DropPoint before take-off and wait for its window in Pilot 2.
 2. Climb to the release height and **hover for at least 5 seconds**.
 3. Put the crosshair on the landing spot. SET TARGET, check the range
    and bearing shown, CONFIRM.
-4. ARM. Follow the steering line, for example `>> MOVE 4.0m BRG 265`,
-   until the window reads `>> DROP OK`.
-5. Trigger the drop kit, then press RELEASE to log the drop.
+4. Switch to the DropPoint sight view and ARM. Fly so the IMPACT marker
+   sits on the target — or follow the steering line, for example
+   `>> MOVE 4.0m BRG 265` — until the marker turns green and the window
+   reads `>> DROP OK`.
+5. Trigger the drop kit, then press RELEASE to log the drop. On a kit
+   DropPoint triggers itself, a press while the marker sits more than
+   about 25 m off the target is refused instead — `RELEASE REFUSED -
+   MOVE CLOSER TO TARGET`; fly closer and press again.
 
 ## Guide C — Matrice 400 with a DJI Manifold 3
 
@@ -762,13 +802,24 @@ everything works during the trial. To keep it running:
    `release.backend: psdk_widget` and fill in `release.widget` with the
    port and button number it printed. Bench test with empty hooks.
 
-### Step C11 — Bench test — before any flight
+### Step C11 — Open the DropPoint sight view
+
+DropPoint also appears in Pilot 2 as a **camera view**: the DropPoint
+sight — a top-down picture with the predicted landing point. Switch to it
+the same way Pilot 2 switches between the aircraft's cameras. Chapter 11
+of the Setup Manual explains every element.
+
+**You should see:** the map with the aircraft symbol and `-- NO TARGET`
+on the banner. The IMPACT marker is **yellow while it is off the target
+and green when it is on it** — you fly until it is green, then drop.
+
+### Step C12 — Bench test — before any flight
 
 Do this indoors or on the ground with **propellers removed** and **no
 payload on the hooks**.
 
 1. Power on. DropPoint's status window appears in Pilot 2 and reads
-   `-- NO TARGET`.
+   `-- NO TARGET`; the sight view shows the same.
 2. Press each control once and confirm the status window reacts.
 3. Check the attitude signs in the log: tilt the nose down and pitch
    should go negative; roll right and roll should go positive; point the
@@ -779,7 +830,7 @@ payload on the hooks**.
 
 Stop and resolve anything that does not behave as described.
 
-### Step C12 — First flights and calibration
+### Step C13 — First flights and calibration
 
 1. **Wind estimate.** Hover in a wind you have measured with a hand
    anemometer. Adjust `cda_airframe` in `aircraft.yaml` until DropPoint's
@@ -790,15 +841,20 @@ Stop and resolve anything that does not behave as described.
 3. Keep people clear of the drop area at all times. Follow your aviation
    authority's rules for dropping objects from an aircraft.
 
-### Step C13 — Fly a drop
+### Step C14 — Fly a drop
 
 1. Start DropPoint before take-off and wait for its window in Pilot 2.
 2. Climb to the release height and **hover for at least 5 seconds**.
 3. Put the crosshair on the landing spot. SET TARGET, check the range
    and bearing shown, CONFIRM.
-4. ARM. Follow the steering line, for example `>> MOVE 4.0m BRG 265`,
-   until the window reads `>> DROP OK`.
-5. Trigger the drop kit, then press RELEASE to log the drop.
+4. Switch to the DropPoint sight view and ARM. Fly so the IMPACT marker
+   sits on the target — or follow the steering line, for example
+   `>> MOVE 4.0m BRG 265` — until the marker turns green and the window
+   reads `>> DROP OK`.
+5. Trigger the drop kit, then press RELEASE to log the drop. On a kit
+   DropPoint triggers itself, a press while the marker sits more than
+   about 25 m off the target is refused instead — `RELEASE REFUSED -
+   MOVE CLOSER TO TARGET`; fly closer and press again.
 
 ## Controls in DJI Pilot 2
 
@@ -806,7 +862,10 @@ Stop and resolve anything that does not behave as described.
 
 SET TARGET, CONFIRM, ARM, RELEASE and ABORT appear on the main screen;
 CLEAR TARGET, MODE, PAYLOAD, TEMP and SURFACE are on the payload
-settings page.
+settings page. DropPoint also registers a camera view — the **DropPoint
+sight**, the top-down picture with the predicted landing point (the
+"Open the DropPoint sight view" step in your guide; chapter 11 of the
+Setup Manual).
 
 If Pilot 2's custom button settings list DropPoint's controls for your
 controller, map ARM, RELEASE and ABORT to physical buttons — a physical
@@ -819,10 +878,10 @@ on-screen controls.
 
 | Computer | Works with DropPoint | Notes |
 |---|---|---|
-| Raspberry Pi Zero 2 W | Yes | Lowest cost and lightest (about 11 g); the reference computer for the Matrice 4T build |
-| Raspberry Pi 4 Model B | Yes | The board DJI's own E-Port V2 guide uses |
-| Raspberry Pi 5 | Yes | Header serial port is `/dev/ttyAMA0` (Step B2); needs a 5 V supply of at least 3 A |
-| Other 64-bit ARM Linux boards (for example Orange Pi Zero 2W, Radxa Zero 3W) | Yes, with a bench check | Needs 64-bit ARM Linux with glibc 2.31 or newer and a 3.3 V UART; confirm the link on the bench before relying on it |
+| Raspberry Pi Zero 2 W | Yes | Lowest cost and lightest (about 11 g); the reference computer for the Matrice 4T build; one USB cable is the standard link on the Matrice 400 |
+| Raspberry Pi 4 Model B | Yes | The board DJI's own E-Port V2 guide uses; the USB cable powers it |
+| Raspberry Pi 5 | Yes | USB-C port is the link; wants a 5 V supply of at least 3 A — power it from the XT30 and block the cable's 5 V (Step B4). Header serial port is `/dev/ttyAMA0` |
+| Other 64-bit ARM Linux boards (for example Orange Pi Zero 2W, Radxa Zero 3W) | Yes, with a bench check | Needs 64-bit ARM Linux with glibc 2.31 or newer and a USB device port that can run FunctionFS; confirm the link on the bench before relying on it |
 | x86 mini PC | No | The packages are for 64-bit ARM only |
 | DJI Manifold 3 | Yes (Matrice 400, optional) | Adds laser-ranged target height; Guide C |
 
@@ -835,9 +894,12 @@ Any board in the table marked Yes runs the same package.
 | No DropPoint controls in Pilot 2 | Payload not bound, or certified chip not answering | Bind in DJI Assistant 2; run `--check-auth-chip` (Guide A) |
 | Log says the SDK accessory is not bound | Binding not done | The bind step in your guide |
 | E-Port kit has no power | Coaxial USB-C cable reversed, or dip switch off | Flip one cable end; set the dip switch ON |
-| Self-test: `required subscription topic <name> MISSING` | Link not up, wrong `uart_device`, TX and RX not crossed | Check wiring table and `uart_device` |
-| No link on the Matrice 400 | Board SWITCH not on EXPAND, or `uart_usb_vid`/`uart_usb_pid` do not match the adapter — or the direct-USB service is not running | Set SWITCH to EXPAND; match the adapter ids in the settings step; `systemctl status droppoint-usb-gadget` |
-| No link on a Raspberry Pi 5 | `uart_device` still set to `/dev/serial0` — that is the Pi 5's debug connector | Set `uart_device` to `/dev/ttyAMA0`; the self-test prints a warning for exactly this |
+| Self-test: `required subscription topic <name> MISSING` | Link not up — the USB link service is not running, or on a UART build wrong `uart_device` or TX and RX not crossed | `systemctl status droppoint-usb-gadget`; check the wiring table and `uart_device` |
+| No link on the Matrice 400 | Board SWITCH not on EXPAND, the dwc2 line missing, or the USB gadget service not running — or on the adapter alternative `uart_usb_vid`/`uart_usb_pid` do not match | Set SWITCH to EXPAND; check `ls /dev/usb-ffs/bulk1`; `systemctl status droppoint-usb-gadget` |
+| Self-test warns `/dev/usb-ffs/bulk1/ep1` not present | `droppoint-usb-gadget` not running, or `dtoverlay=dwc2,dr_mode=peripheral` missing | `systemctl status droppoint-usb-gadget`; check `/boot/firmware/config.txt` |
+| No DropPoint sight view in Pilot 2 | The USB link is not up | Check `ls /dev/usb-ffs/bulk1`; the text window still works while you fix it |
+| The sight picture stutters | The computer is too busy | Set `sight.width`/`sight.height` to `960x540` and/or `sight.fps` to `5` |
+| No link on a Raspberry Pi 5 (UART alternative) | `uart_device` still set to `/dev/serial0` — that is the Pi 5's debug connector | Set `uart_device` to `/dev/ttyAMA0`; the self-test prints a warning for exactly this |
 | Service will not start: aircraft model mismatch | Wrong package or profile for this aircraft | Install the package for your aircraft |
 | Refuses to start: payload exceeds max_payload_kg | Build is too heavy for that payload | Lighten the build or remove that payload profile |
 | `XX HOLD - NO WIND ESTIMATE, HOVER 5 S` | Not hovered long enough | Hold a steady hover for 5 seconds |

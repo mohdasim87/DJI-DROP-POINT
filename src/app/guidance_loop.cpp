@@ -88,7 +88,13 @@ core::gating::Inputs GuidanceLoop::BuildGateInputs(const core::AircraftState& ai
     in.agl_m = aircraft.position.u - target.enu.u;  // height above the target's ground elevation
     in.terrain_elevation_available = target.valid;  // a successful designation implies a DEM hit
     in.inverse_solver_converged = solution.has_solution;
-    in.predicted_impact_divergence_m = solution.miss_distance_m;
+    // On a run-in the predicted miss feeds the hard "impact diverges" gate,
+    // aborting an armed run off corridor. In a hover that distance is just
+    // how far the operator still has to fly — not an abort condition — so
+    // the gate sees zero; the same limit is enforced on the RELEASE press
+    // itself (refused, not aborted) by ReleaseManager::hover_release_blocked.
+    in.predicted_impact_divergence_m =
+        solution.hover_mode ? 0.0 : solution.miss_distance_m;
     in.target_elevation_source = target.elevation_source;
     in.wind_valid = wind_valid;
     in.wind_model_calibrated = config_.wind_model_calibrated;
@@ -119,7 +125,8 @@ core::gating::Inputs GuidanceLoop::BuildGateInputs(const core::AircraftState& ai
 std::string GuidanceLoop::BuildFloatingWindowText(const core::Solution& solution,
                                                    const core::gating::Evaluation& gates,
                                                    const core::AircraftState& aircraft,
-                                                   std::uint64_t now_us) const {
+                                                   std::uint64_t now_us,
+                                                   bool release_refused) const {
     const core::Target& target = mission_.CurrentTarget();
     char buf[256];
     std::string text;
@@ -189,11 +196,17 @@ std::string GuidanceLoop::BuildFloatingWindowText(const core::Solution& solution
 
     // First tripped soft gate rides along as a "!!" line (spec 9), except on
     // the no-target and hard-hold screens which already carry their reason.
+    // A just-refused hover RELEASE press outranks the soft-gate lines for
+    // its 3 s notice window.
     if (target.valid && !gates.any_hard_tripped) {
-        for (const auto& r : gates.results) {
-            if (r.tripped && r.severity == core::gating::GateSeverity::kSoft) {
-                text += "\n!! " + r.message;
-                break;
+        if (release_refused) {
+            text += "\n!! RELEASE REFUSED - MOVE CLOSER TO TARGET";
+        } else {
+            for (const auto& r : gates.results) {
+                if (r.tripped && r.severity == core::gating::GateSeverity::kSoft) {
+                    text += "\n!! " + r.message;
+                    break;
+                }
             }
         }
     }
@@ -539,6 +552,10 @@ core::Solution GuidanceLoop::Tick(const CycleInputs& in) {
     rm_in.no_drop_polygon_violation = gate_inputs.predicted_impact_in_no_drop_polygon;
     rm_in.run_in_mode = run_in_mode;
     rm_in.release_window_open = solution.release_window_open;
+    rm_in.hover_release_blocked =
+        solution.hover_mode &&
+        (!solution.forward_valid ||
+         solution.miss_if_released_now_m > thresholds.max_solution_divergence_m);
     rm_in.release_hold_s = config_.release_hold_s;
     rm_in.auto_release_allowed = !release_.IsOperatorActuated();
     release_manager_.Update(rm_in);
@@ -551,7 +568,9 @@ core::Solution GuidanceLoop::Tick(const CycleInputs& in) {
 
     // The sight gets the same picture the operator sees: the floating-window
     // first line as its banner and the "!!" soft-gate line as its caution.
-    const std::string window_text = BuildFloatingWindowText(solution, gates, aircraft, in.now_us);
+    const std::string window_text =
+        BuildFloatingWindowText(solution, gates, aircraft, in.now_us,
+                                release_manager_.ReleaseRefused(in.now_us));
     FillSightState(aircraft, solution, gates, wind, wind_valid, gust_sigma_mps);
     {
         const std::size_t nl = window_text.find('\n');

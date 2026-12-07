@@ -44,11 +44,15 @@ profile so a running Edge cannot swallow the job):
     "file:///D:/DJI Payload/droppoint/docs/brief/brief.html"
 ```
 
-Customer ZIP (`dist/DropPoint-Customer_<version>.zip`); `<DEBDIR>` is a
-directory containing the two `*_arm64.deb` files for the current build:
+Customer ZIPs (`dist/DropPoint-Customer_<version>.zip` plus the two
+per-aircraft `DropPoint-Matrice-*_<version>.zip`); `<DEBDIR>` is a
+directory containing the two `*_arm64.deb` files for the current build
+and `--sight-mp4` points at the CI `sight-stream` artifact's
+`hover.h264.mp4` (goes into each zip's `preview/`):
 
 ```bat
-python tools\make_customer_zip.py --dist <DEBDIR> --out dist
+python tools\make_customer_zip.py --dist <DEBDIR> --out dist ^
+    --sight-mp4 <path-to>\hover.h264.mp4
 ```
 
 `tools/make_manual_pdf.py --draft` substitutes CAPTURE PENDING boxes when

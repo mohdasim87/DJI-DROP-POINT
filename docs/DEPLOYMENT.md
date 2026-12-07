@@ -17,10 +17,10 @@ one.**
   is the only app running on it — hard constraint 1 requires it to stay
   that way.
 - The controller screen still shows DropPoint's interface: widgets, the
-  floating window, audio, and the video marker are all *rendered by Pilot*
-  from data the companion computer publishes over the normal aircraft
-  radio link (see `docs/CONNECTION.md`'s topology diagram). Nothing is
-  pushed to or installed on the controller's filesystem.
+  floating window, audio, and the sight camera view are all *rendered by
+  Pilot* from data the companion computer publishes over the normal
+  aircraft radio link (see `docs/CONNECTION.md`'s topology diagram).
+  Nothing is pushed to or installed on the controller's filesystem.
 - The only route to a real APK on the RC controller is DJI Mobile SDK,
   which requires replacing Pilot. That is explicitly ruled out by hard
   constraint 1 and is not built, offered, or hinted at anywhere in this
@@ -41,6 +41,11 @@ Per spec 15.2/15.3, both packaging formats below include:
   (`data/dem/`) — vendored at package-build time, no internet needed on the
   aircraft
 - `scripts/droppoint.service` (systemd unit, restart-on-failure, watchdog)
+- `scripts/droppoint-usb-gadget.service` + `droppoint-ffs-init` — the
+  USB-bulk FunctionFS gadget that carries commands and the sight video on
+  the Raspberry Pi builds (`MODE=bulk` from
+  `/etc/droppoint/usb-gadget.conf`, written by postinst if absent; also
+  `vcom` serial mode and `off`)
 - A log directory with correct permissions (`/var/log/droppoint`, owned by
   a dedicated `droppoint` service user)
 - `tools/dashboard` (bench/calibration web dashboard — plain HTML/JS, no

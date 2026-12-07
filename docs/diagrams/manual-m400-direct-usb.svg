@@ -33,28 +33,31 @@
   <rect x="595" y="195" width="65" height="30" rx="6" fill="#ffffff" stroke="#3d5a80" stroke-width="2"/>
   <text class="sub" x="627" y="215" text-anchor="middle">USB out</text>
 
-  <!-- single USB cable board -> Pi device port -->
+  <!-- single USB cable board -> Pi device port: commands + sight video -->
   <path d="M 670 210 L 860 210" fill="none" stroke="#1d6fd1" stroke-width="4.5"/>
   <polygon points="860,210 844,203 844,217" fill="#1d6fd1"/>
-  <rect x="665" y="163" width="160" height="34" rx="7" fill="#ffffff" stroke="#1d6fd1" stroke-width="1.5"/>
-  <text class="port" x="745" y="186" text-anchor="middle" fill="#1d6fd1">USB data cable</text>
+  <rect x="676" y="140" width="176" height="68" rx="7" fill="#ffffff" stroke="#1d6fd1" stroke-width="1.5"/>
+  <text class="port" x="764" y="162" text-anchor="middle" fill="#1d6fd1">USB (bulk)</text>
+  <text class="sub" x="764" y="184" text-anchor="middle" fill="#1d6fd1">commands +</text>
+  <text class="sub" x="764" y="204" text-anchor="middle" fill="#1d6fd1">sight video</text>
   <text class="sub" x="745" y="243" text-anchor="middle">data + 5 V power</text>
 
   <!-- ===================== Raspberry Pi ===================== -->
-  <rect class="box pi" x="860" y="60" width="290" height="300" rx="10"/>
-  <text class="title" x="1005" y="95" text-anchor="middle">Raspberry Pi</text>
-  <text class="sub" x="1005" y="117" text-anchor="middle">device port used</text>
+  <rect class="box pi" x="855" y="60" width="315" height="320" rx="10"/>
+  <text class="title" x="1012" y="95" text-anchor="middle">Raspberry Pi</text>
+  <text class="sub" x="1012" y="117" text-anchor="middle">device port used</text>
 
   <rect x="875" y="140" width="265" height="36" rx="6" fill="#e0ecfb" stroke="#1d6fd1" stroke-width="2"/>
   <circle cx="891" cy="158" r="5" fill="#1d6fd1"/>
   <text class="port" x="903" y="163">USB-C / micro-USB data</text>
 
-  <text class="sub" x="1005" y="215" text-anchor="middle">Pi Zero 2 W: micro-USB data port</text>
-  <text class="sub" x="1005" y="237" text-anchor="middle">Pi 4: USB-C port (Pi 5: Option A)</text>
-  <text class="sub" x="1005" y="278" text-anchor="middle">needs dtoverlay=dwc2,</text>
-  <text class="sub" x="1005" y="300" text-anchor="middle">dr_mode=peripheral</text>
-  <text class="sub" x="1005" y="322" text-anchor="middle">aircraft link: /dev/ttyGS0</text>
-  <text class="sub" x="1005" y="344" text-anchor="middle">Do not also feed 5 V from XT30</text>
+  <text class="sub" x="1012" y="208" text-anchor="middle">Pi Zero 2 W: port marked USB</text>
+  <text class="sub" x="1012" y="230" text-anchor="middle">Pi 4 / Pi 5: USB-C port</text>
+  <text class="sub" x="1012" y="268" text-anchor="middle">needs dtoverlay=dwc2,</text>
+  <text class="sub" x="1012" y="290" text-anchor="middle">dr_mode=peripheral</text>
+  <text class="sub" x="1012" y="312" text-anchor="middle">link device: /dev/usb-ffs/bulk1</text>
+  <text class="sub" x="1012" y="340" text-anchor="middle">Pi 5: power from the XT30</text>
+  <text class="sub" x="1012" y="362" text-anchor="middle">with a USB power blocker</text>
 
   <!-- legend -->
   <rect x="30" y="330" width="450" height="100" rx="8" fill="#f7f7f7" stroke="#999" stroke-width="1"/>

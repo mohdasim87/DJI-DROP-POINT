@@ -1,0 +1,1608 @@
+<!DOCTYPE html><html><head><meta charset='utf-8'><style>
+@page { size: A4; margin: 0; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: 'Segoe UI', Arial, sans-serif; color: #1b1f24;
+       font-size: 10.5pt; line-height: 1.45; }
+.page { width: 210mm; height: 296mm; overflow: hidden; position: relative;
+        padding: 15mm 17mm 20mm; page-break-after: always; background: white; }
+.page:last-child { page-break-after: auto; }
+.pageno { position: absolute; bottom: 7mm; right: 17mm; font-size: 8.5pt;
+          color: #888; }
+h1 { font-size: 20pt; margin: 0 0 4mm; color: #0a3069; }
+h2 { font-size: 15pt; margin: 0 0 3mm; color: #0a3069;
+     border-bottom: 2px solid #0a3069; padding-bottom: 1.5mm; }
+h3 { font-size: 12pt; margin: 4mm 0 2mm; color: #0a3069; }
+h4 { font-size: 11pt; margin: 3.5mm 0 1.5mm; color: #444; }
+p { margin: 0 0 2.5mm; }
+ul, ol { margin: 0 0 2.5mm 6mm; padding: 0; }
+li { margin-bottom: 1mm; }
+img.shot { display: block; max-width: 100%; border: 1px solid #c8cdd4;
+           border-radius: 2mm; margin: 2mm auto; }
+.diagram svg { display: block; width: 100%; height: auto; }
+.draftbox { border: 2pt dashed #999; background: #e8e8e8; color: #555;
+            text-align: center; font-size: 14pt; font-weight: bold;
+            padding: 18mm 4mm; margin: 2mm auto; }
+.caption { font-size: 8.8pt; color: #555; text-align: center;
+           margin: -1mm 0 3mm; }
+table { border-collapse: collapse; width: 100%; margin: 2mm 0 3mm;
+        font-size: 9.2pt; }
+th, td { border: 1px solid #c8cdd4; padding: 1.6mm 2.4mm; text-align: left;
+         overflow-wrap: anywhere; }
+/* header cells may wrap at spaces but never mid-word ("Qty" must not
+   become "Qt/y"): break-word keeps the column's min-content at the
+   longest word instead of collapsing to one char like anywhere does */
+th { background: #eef2f7; overflow-wrap: break-word; }
+/* the drop-kit tables are 9 columns — fixed layout + small font keeps
+   every column inside A4 portrait */
+table.kits { table-layout: fixed; font-size: 7.4pt; }
+table.kits th, table.kits td { padding: 1mm 1.1mm; overflow-wrap: break-word; }
+/* ids like `cybowindow_4hook` and `psdk_widget` must not split mid-token */
+table.kits code { font-size: 6.6pt; }
+table.kits td code { padding: 0; }
+table.kits th:nth-child(1) { width: 16%; }
+table.kits th:nth-child(2) { width: 10%; }
+table.kits th:nth-child(3) { width: 12%; }
+table.kits th:nth-child(4) { width: 7%; }
+table.kits th:nth-child(5) { width: 8%; }
+table.kits th:nth-child(6) { width: 11%; }
+table.kits th:nth-child(7) { width: 11%; }
+table.kits th:nth-child(8) { width: 11%; }
+table.kits th:nth-child(9) { width: 14%; }
+code { font-family: Consolas, monospace; font-size: 9pt;
+       background: #f2f4f7; padding: 0 1mm; border-radius: 1mm;
+       overflow-wrap: anywhere; }
+pre { font-family: Consolas, monospace; font-size: 8.6pt; background: #f6f8fa;
+      border: 1px solid #d0d7de; border-radius: 2mm; padding: 3mm;
+      white-space: pre-wrap; overflow-wrap: anywhere; }
+.titlepage { text-align: center; padding-top: 60mm; }
+.titlepage h1 { font-size: 34pt; border: none; }
+.sub { font-size: 13pt; color: #444; margin-bottom: 14mm; }
+.warn { border: 1.5pt solid #b58b00; background: #fff8e1; padding: 3mm 4mm;
+        border-radius: 2mm; font-weight: 600; }
+.checklist li { list-style: none; margin-left: -4mm; }
+.checklist li:before { content: "☐  "; }
+.toc { font-size: 10.5pt; }
+.toc .t2 { display: flex; margin: 1.4mm 0; font-weight: 600; }
+.toc .t3 { display: flex; margin: 0.6mm 0 0.6mm 7mm; color: #333; }
+.toc .dots { flex: 1; border-bottom: 1px dotted #999; margin: 0 2mm 1mm; }
+.toc .pg { font-variant-numeric: tabular-nums; }
+/* flow blocks: real pagination is done by JS measuring scrollHeight */
+.blk { overflow: hidden; margin: 0; }
+</style></head><body><div class="page"><div class="titlepage">
+        <h1>DropPoint</h1>
+        <div class="sub">Setup manual — hardware, wiring and installation<br>version 0.2.0 (build 46e3e3c-dirty) — 2026-12-07<br>install transcripts captured from CI build 68f70ed</div>
+        <div class="warn" style="display:inline-block;text-align:left;">
+        Complete the bench test in chapter 11 before the first flight.</div></div></div><div class="page"><div class="pageno">DropPoint Setup Manual — page 2</div><h2>Contents</h2><div class="toc"><div class="t2"><span>1. How it fits together</span><span class="dots"></span><span class="pg">4</span></div><div class="t2"><span>2. Choose your build</span><span class="dots"></span><span class="pg">5</span></div><div class="t2"><span>3. Shopping list</span><span class="dots"></span><span class="pg">6</span></div><div class="t3"><span>Build 1 — Matrice 4T</span><span class="dots"></span><span class="pg">6</span></div><div class="t3"><span>Build 2 — Matrice 400 with a Raspberry Pi</span><span class="dots"></span><span class="pg">7</span></div><div class="t3"><span>Build 3 — Matrice 400 with DJI Manifold 3 (optional)</span><span class="dots"></span><span class="pg">7</span></div><div class="t2"><span>4. DJI developer account and credentials</span><span class="dots"></span><span class="pg">8</span></div><div class="t2"><span>5. Build 1 — Matrice 4T</span><span class="dots"></span><span class="pg">9</span></div><div class="t3"><span>5.1 Prepare the Raspberry Pi</span><span class="dots"></span><span class="pg">9</span></div><div class="t3"><span>5.2 Wire the E-Port Development Kit to the Pi</span><span class="dots"></span><span class="pg">9</span></div><div class="t3"><span>5.3 Wire the SDK Certified Chip</span><span class="dots"></span><span class="pg">10</span></div><div class="t3"><span>5.4 Mount and weigh</span><span class="dots"></span><span class="pg">11</span></div><div class="t3"><span>5.5 Install the software</span><span class="dots"></span><span class="pg">11</span></div><div class="t3"><span>5.6 Configure</span><span class="dots"></span><span class="pg">11</span></div><div class="t3"><span>5.7 Power up and bind</span><span class="dots"></span><span class="pg">12</span></div><div class="t2"><span>6. Build 2 — Matrice 400 with a Raspberry Pi</span><span class="dots"></span><span class="pg">13</span></div><div class="t3"><span>6.1 Prepare the Raspberry Pi</span><span class="dots"></span><span class="pg">13</span></div><div class="t3"><span>6.2 Fit the hardware</span><span class="dots"></span><span class="pg">13</span></div><div class="t3"><span>6.3 Connect the computer</span><span class="dots"></span><span class="pg">13</span></div><div class="t3"><span>6.4 Install and configure</span><span class="dots"></span><span class="pg">15</span></div><div class="t3"><span>6.5 Self-test, bind and full self-test</span><span class="dots"></span><span class="pg">15</span></div><div class="t2"><span>7. Build 3 — Matrice 400 with DJI Manifold 3 (optional)</span><span class="dots"></span><span class="pg">16</span></div><div class="t3"><span>7.1 Fit the hardware</span><span class="dots"></span><span class="pg">16</span></div><div class="t3"><span>7.2 Make the install file</span><span class="dots"></span><span class="pg">16</span></div><div class="t3"><span>7.3 Install and start</span><span class="dots"></span><span class="pg">17</span></div><div class="t2"><span>8. Set up the drop kit</span><span class="dots"></span><span class="pg">17</span></div><div class="t2"><span>9. Terrain data</span><span class="dots"></span><span class="pg">18</span></div><div class="t2"><span>10. Controls in DJI Pilot 2</span><span class="dots"></span><span class="pg">18</span></div><div class="t2"><span>11. The DropPoint sight view</span><span class="dots"></span><span class="pg">20</span></div><div class="t2"><span>12. Bench test — before any flight</span><span class="dots"></span><span class="pg">23</span></div><div class="t2"><span>13. First flights and calibration</span><span class="dots"></span><span class="pg">23</span></div><div class="t2"><span>14. Flying a drop</span><span class="dots"></span><span class="pg">23</span></div><div class="t2"><span>15. Troubleshooting</span><span class="dots"></span><span class="pg">25</span></div><div class="t2"><span>16. Upgrades, logs and removal</span><span class="dots"></span><span class="pg">26</span></div></div></div><div class="page"><div class="pageno">DropPoint Setup Manual — page 3</div><h2>Contents (continued)</h2><div class="toc"><div class="t2"><span>17. License</span><span class="dots"></span><span class="pg">26</span></div></div></div><div id="flow" style="display:none"><div class="blk"><h1>DropPoint setup manual</h1><p><strong>Status: current.</strong></p><p>This manual covers installing and setting up DropPoint on the DJI Matrice 4T
+and Matrice 400. Read it fully before ordering parts, and complete the bench
+test in chapter 12 before the first flight.</p></div><div class="blk"><h2>1. How it fits together</h2><p>DropPoint runs on a small Linux computer carried by the aircraft. Nothing is
+installed on the remote controller: DJI Pilot 2 stays in control and shows
+DropPoint's buttons, its status text window and its sight view — a top-down
+picture with the predicted landing point — which travel over the normal
+aircraft radio link.</p></div><div class="blk"><div class="diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 610" font-family="Arial, Helvetica, sans-serif">
+  <rect width="1160" height="610" fill="#ffffff"/>
+  <style>
+    .box { fill: #f4f7fb; stroke: #3d5a80; stroke-width: 2.5; rx: 10; }
+    .boxair { fill: #e8f0e8; stroke: #2f6b3a; }
+    .title { font-size: 24px; font-weight: bold; fill: #1d3557; }
+    .sub { font-size: 18px; fill: #33415c; }
+    .wire { font-size: 18px; fill: #33415c; font-style: italic;
+            paint-order: stroke; stroke: #ffffff; stroke-width: 5px;
+            stroke-linejoin: round; }
+    .note { font-size: 19px; fill: #8d0801; font-weight: bold; }
+  </style>
+
+  <!-- Remote controller -->
+  <rect class="box" x="40" y="220" width="230" height="100" rx="10"/>
+  <text class="title" x="155" y="262" text-anchor="middle">Remote controller</text>
+  <text class="sub" x="155" y="290" text-anchor="middle">DJI Pilot 2</text>
+
+  <!-- radio link -->
+  <line x1="270" y1="270" x2="430" y2="270" stroke="#7a7a7a" stroke-width="3" stroke-dasharray="10,7"/>
+  <polygon points="270,270 284,264 284,276" fill="#7a7a7a"/>
+  <polygon points="430,270 416,264 416,276" fill="#7a7a7a"/>
+  <text class="wire" x="350" y="252" text-anchor="middle">radio link</text>
+  <text class="wire" x="350" y="304" text-anchor="middle">(no wires)</text>
+
+  <!-- Aircraft -->
+  <rect class="box boxair" x="430" y="200" width="300" height="140" rx="10"/>
+  <text class="title" x="580" y="245" text-anchor="middle">Aircraft</text>
+  <text class="sub" x="580" y="273" text-anchor="middle">Matrice 4T or Matrice 400</text>
+  <text class="sub" x="580" y="300" text-anchor="middle">DJI PSDK payload ports</text>
+
+  <!-- Aircraft -> companion computer -->
+  <line x1="730" y1="225" x2="900" y2="150" stroke="#c1121f" stroke-width="3.5"/>
+  <polygon points="900,150 883,150 892,163" fill="#c1121f"/>
+  <text class="wire" x="815" y="120" text-anchor="middle">payload port</text>
+  <text class="wire" x="815" y="142" text-anchor="middle">(data + power)</text>
+
+  <!-- Companion computer -->
+  <rect class="box" x="880" y="80" width="270" height="120" rx="10"/>
+  <text class="title" x="1015" y="118" text-anchor="middle" font-size="22">Companion computer</text>
+  <text class="sub" x="1015" y="150" text-anchor="middle">runs DropPoint</text>
+  <text class="sub" x="1015" y="176" text-anchor="middle">(Raspberry Pi / Manifold 3)</text>
+
+  <!-- Aircraft -> drop kit -->
+  <line x1="730" y1="315" x2="900" y2="390" stroke="#2f6b3a" stroke-width="3.5"/>
+  <polygon points="900,390 892,377 883,390" fill="#2f6b3a"/>
+  <text class="wire" x="820" y="345" text-anchor="middle">aircraft port</text>
+
+  <!-- Drop kit -->
+  <rect class="box" x="900" y="345" width="230" height="110" rx="10"/>
+  <text class="title" x="1015" y="385" text-anchor="middle">Drop kit</text>
+  <text class="sub" x="1015" y="412" text-anchor="middle">holds the payload</text>
+  <text class="sub" x="1015" y="435" text-anchor="middle">releases on command</text>
+
+  <!-- Drop kit -> payload -->
+  <line x1="1015" y1="455" x2="1015" y2="505" stroke="#666666" stroke-width="3"/>
+  <polygon points="1015,505 1009,489 1021,489" fill="#666666"/>
+  <rect class="box" x="905" y="505" width="220" height="45" rx="8"/>
+  <text class="sub" x="1015" y="534" text-anchor="middle" font-weight="bold">Payload</text>
+
+  <!-- note -->
+  <rect x="40" y="400" width="400" height="60" rx="8" fill="#fff3f0" stroke="#8d0801" stroke-width="1.5"/>
+  <text class="note" x="240" y="425" text-anchor="middle">Nothing plugs into the remote</text>
+  <text class="note" x="240" y="447" text-anchor="middle">controller.</text>
+
+  <text class="wire" x="520" y="580" text-anchor="middle">DropPoint computes the release point on the companion computer;</text>
+  <text class="wire" x="520" y="602" text-anchor="middle">the drop kit does the mechanical release.</text>
+</svg>
+</div><div class="caption">How the parts connect. Nothing plugs into the remote controller.</div></div><div class="blk"><table>
+<thead>
+<tr>
+<th>Part</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Aircraft</td>
+<td>Supplies position, attitude, velocity and gimbal angles, and powers the computer</td>
+</tr>
+<tr>
+<td>Companion computer</td>
+<td>Runs DropPoint: works out where the payload will land and when to release, and draws the sight picture</td>
+</tr>
+<tr>
+<td>Drop kit</td>
+<td>Holds and releases the payload</td>
+</tr>
+<tr>
+<td>Remote controller with DJI Pilot 2</td>
+<td>Shows DropPoint's ten controls, its status window and the DropPoint sight camera view</td>
+</tr>
+</tbody>
+</table></div><div class="blk"><h2>2. Choose your build</h2><table>
+<thead>
+<tr>
+<th></th>
+<th>Build 1 — Matrice 4T</th>
+<th>Build 2 — Matrice 400 with a Raspberry Pi</th>
+<th>Build 3 — Matrice 400 with DJI Manifold 3 (optional)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Computer</td>
+<td>Raspberry Pi Zero 2 W (reference)</td>
+<td>Raspberry Pi or similar</td>
+<td>DJI Manifold 3</td>
+</tr>
+<tr>
+<td>Laser rangefinder for target height</td>
+<td>No</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Countdown sound and vibration on the RC</td>
+<td>No</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Marker picture (DropPoint sight view) in Pilot 2</td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Target height comes from</td>
+<td>Terrain tiles tied to the take-off point</td>
+<td>Terrain tiles tied to the take-off point</td>
+<td>Laser, with terrain as fallback</td>
+</tr>
+<tr>
+<td>Aircraft link</td>
+<td>UART on the E-Port pins + one USB cable for the sight</td>
+<td>One USB cable (commands and the sight)</td>
+<td>Built in to the Manifold 3</td>
+</tr>
+<tr>
+<td>Software package</td>
+<td><code>droppoint-m4t_&lt;version&gt;_arm64.deb</code></td>
+<td><code>droppoint-m400_&lt;version&gt;_arm64.deb</code></td>
+<td><code>.dpk</code> you make from <code>droppoint-m400_&lt;version&gt;_arm64.deb</code></td>
+</tr>
+<tr>
+<td>Chapter</td>
+<td>5</td>
+<td>6</td>
+<td>7</td>
+</tr>
+</tbody>
+</table></div><div class="blk"><p>Build 2 is what the Matrice 400 package is set up for out of the box.
+Build 3 is optional — it adds laser-ranged target height and countdown
+sound and vibration on the controller. A Manifold 3 is not practical on
+the Matrice 4T: it weighs 120 g of the aircraft's 200 g payload allowance.</p></div><div class="blk"><p>Which computer:</p><table>
+<thead>
+<tr>
+<th>Computer</th>
+<th>Works with DropPoint</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Raspberry Pi Zero 2 W</td>
+<td>Yes</td>
+<td>Lowest cost and lightest (about 11 g); the reference computer for the Matrice 4T build</td>
+</tr>
+<tr>
+<td>Raspberry Pi 4 Model B</td>
+<td>Yes</td>
+<td>The board DJI's own E-Port V2 guide uses; powered over the USB link cable</td>
+</tr>
+<tr>
+<td>Raspberry Pi 5</td>
+<td>Yes</td>
+<td>Header serial port is <code>/dev/ttyAMA0</code> (text-only alternative, 6.3); needs a 5 V supply of at least 3 A — on the USB link use a USB power blocker (6.3)</td>
+</tr>
+<tr>
+<td>Other 64-bit ARM Linux boards (for example Orange Pi Zero 2W, Radxa Zero 3W)</td>
+<td>Yes, with a bench check</td>
+<td>Needs 64-bit ARM Linux with glibc 2.31 or newer and a 3.3 V UART; confirm the link on the bench before relying on it</td>
+</tr>
+<tr>
+<td>x86 mini PC</td>
+<td>No</td>
+<td>The packages are for 64-bit ARM only</td>
+</tr>
+<tr>
+<td>DJI Manifold 3</td>
+<td>Yes (Matrice 400, optional)</td>
+<td>Adds laser-ranged target height; chapter 7</td>
+</tr>
+</tbody>
+</table></div><div class="blk"><p>Any board in the table marked Yes runs the same package.</p></div><div class="blk"><h2>3. Shopping list</h2><p>Buy the drop kit from chapter 5 of the How-To guide ("Compatible drop kits").</p></div><div class="blk"><h3>Build 1 — Matrice 4T</h3><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Qty</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DJI E-Port Development Kit</td>
+<td>1</td>
+<td>Adapter board (about 27 g) and E-Port coaxial cable. Gives a 3.3 V UART, USB and 5 V / 12 V power</td>
+</tr>
+<tr>
+<td>DJI SDK Certified Chip</td>
+<td>1</td>
+<td>Required on the Matrice 4T. DFN8 2 × 3 mm part: also buy a DFN8 2×3 socket adapter, or have it soldered to a small breakout board</td>
+</tr>
+<tr>
+<td>Raspberry Pi Zero 2 W</td>
+<td>1</td>
+<td>About 11 g. Any ARM64 Linux computer with a UART, I2C and one free GPIO will do</td>
+</tr>
+<tr>
+<td>USB cable, board's USB port to the Pi's micro-USB data port</td>
+<td>1</td>
+<td>Carries the sight picture to Pilot 2 (and can power the Pi — see 5.2). Counts toward the 200 g</td>
+</tr>
+<tr>
+<td>microSD card, 16 GB or larger</td>
+<td>1</td>
+<td>For the computer's operating system</td>
+</tr>
+<tr>
+<td>Jumper wires, 2.54 mm</td>
+<td>about 10</td>
+<td>Keep them short; secure with tape or heat-shrink</td>
+</tr>
+<tr>
+<td>Drop kit</td>
+<td>1</td>
+<td>JZ AD2 (43 g), CZI FT4-P (50 g) or CZI TH2 (70 g)</td>
+</tr>
+<tr>
+<td>Kitchen scale, 1 g resolution</td>
+<td>1</td>
+<td>You must weigh the finished build</td>
+</tr>
+<tr>
+<td>Windows PC with DJI Assistant 2 (Enterprise Series)</td>
+<td>1</td>
+<td>One-time binding</td>
+</tr>
+</tbody>
+</table></div><div class="blk"><h3>Build 2 — Matrice 400 with a Raspberry Pi</h3><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Qty</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Zenmuse H30 or H30T</td>
+<td>1</td>
+<td>Camera and gimbal</td>
+</tr>
+<tr>
+<td>DJI E-Port V2 Development Kit with E-Port V2 coaxial cable</td>
+<td>1</td>
+<td>The certified chip is built into DJI's coaxial cable. The board gives USB and 5 V / 12 V power on XT30 connectors</td>
+</tr>
+<tr>
+<td>USB data cable, board's USB port to the Pi's device port</td>
+<td>1</td>
+<td>The standard link (commands and the sight picture): Pi Zero 2 W micro-USB port marked USB, Pi 4/5 USB-C. On a Pi Zero 2 W or Pi 4 it also powers the computer</td>
+</tr>
+<tr>
+<td>USB power blocker (data pass-through, no 5 V)</td>
+<td>1, Raspberry Pi 5 only</td>
+<td>The Pi 5 wants 3 A — power it from the 5 V XT30 and block the cable's 5 V (see 6.3)</td>
+</tr>
+<tr>
+<td>USB-to-TTL serial module (FT232 or CP2102, 3.3 V) + jumper wires + XT30 pigtail</td>
+<td>1, text-only alternative only</td>
+<td>Only for the text-only link without the marker picture (6.3)</td>
+</tr>
+<tr>
+<td>Raspberry Pi 5, 4 or Zero 2 W, or another 64-bit ARM Linux board (see chapter 2)</td>
+<td>1</td>
+<td>glibc 2.31 or newer</td>
+</tr>
+<tr>
+<td>microSD card</td>
+<td>1</td>
+<td>For the computer's operating system</td>
+</tr>
+<tr>
+<td>Drop kit</td>
+<td>1</td>
+<td>CZI TH4 V3, JZ PTS4, JZ UT4A, JZ PL10, DroMight Talon or Cybowindow 4-hook</td>
+</tr>
+<tr>
+<td>Gimbal connector the drop kit hangs from</td>
+<td>1</td>
+<td>single downward 1.4 kg, dual downward 0.95 kg per mount, third gimbal connector 3 kg quick-release / 6 kg screw-locked — kit plus everything on its hooks; for drop loads above about 0.6 kg with the TH4 that means the third gimbal connector</td>
+</tr>
+<tr>
+<td>Kitchen scale, 1 g resolution</td>
+<td>1</td>
+<td>You must weigh the finished build</td>
+</tr>
+<tr>
+<td>Windows PC with DJI Assistant 2 (Enterprise Series)</td>
+<td>1</td>
+<td>One-time binding</td>
+</tr>
+</tbody>
+</table></div><div class="blk"><h3>Build 3 — Matrice 400 with DJI Manifold 3 (optional)</h3><table>
+<thead>
+<tr>
+<th>Item</th>
+<th>Qty</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Zenmuse H30 or H30T</td>
+<td>1</td>
+<td>Camera, gimbal and laser rangefinder</td>
+</tr>
+<tr>
+<td>DJI Manifold 3</td>
+<td>1</td>
+<td>120 g. Mounts on the aircraft and plugs into E-Port V2 port E1, E2 or E3 (DJI recommends E3)</td>
+</tr>
+<tr>
+<td>Drop kit</td>
+<td>1</td>
+<td>As for Build 2</td>
+</tr>
+<tr>
+<td>Gimbal connector the drop kit hangs from</td>
+<td>1</td>
+<td>Same load table as Build 2 — kit plus everything on its hooks</td>
+</tr>
+<tr>
+<td>USB-C cable</td>
+<td>1</td>
+<td>PC to the aircraft's USB-C debug port, to reach the Manifold 3</td>
+</tr>
+<tr>
+<td>Windows PC with DJI Assistant 2 (Enterprise Series)</td>
+<td>1</td>
+<td>One-time binding</td>
+</tr>
+</tbody>
+</table></div><div class="blk"><h2>4. DJI developer account and credentials</h2><ol>
+<li>Sign in at <code>developer.dji.com</code>, open the user centre and create an
+   application. Choose type <strong>Payload SDK</strong> for Builds 1 and 2, and
+   <strong>Payload SDK – Manifold 3</strong> for Build 3.</li>
+<li>Wait for DJI to approve it, then note the five values DJI shows: app
+   name, app ID, app key, app licence and your developer account email.</li>
+<li>Keep them private. They go into one file, <code>credentials.yaml</code>, on the
+   companion computer and nowhere else.</li>
+</ol></div><div class="blk"><pre><code>app_name: &quot;...&quot;
+app_id: &quot;...&quot;
+app_key: &quot;...&quot;
+app_license: &quot;...&quot;
+developer_account: &quot;you@example.com&quot;
+baud_rate: &quot;921600&quot;
+</code></pre></div><div class="blk newpage"><h2>5. Build 1 — Matrice 4T</h2><h3>5.1 Prepare the Raspberry Pi</h3><ol>
+<li>Flash <strong>Raspberry Pi OS Lite (64-bit)</strong> to the microSD card with Raspberry
+   Pi Imager. In the imager's settings set a user name and password, your
+   Wi-Fi, and enable SSH.</li>
+<li>Boot the Pi, log in over SSH and edit <code>/boot/firmware/config.txt</code>. Add:</li>
+</ol></div><div class="blk"><pre><code>enable_uart=1
+dtoverlay=disable-bt
+dtparam=i2c_arm=on
+dtoverlay=dwc2,dr_mode=peripheral
+</code></pre></div><div class="blk"><ol start="3">
+<li>Run <code>sudo raspi-config</code>, choose <em>Interface Options → Serial Port</em>, answer
+   <strong>No</strong> to a login shell over serial and <strong>Yes</strong> to the serial hardware.</li>
+<li>Reboot. Check that <code>/dev/serial0</code> and <code>/dev/i2c-1</code> exist.</li>
+</ol></div><div class="blk"><p><code>disable-bt</code> frees the Pi's full UART for the aircraft link; the default
+mini-UART is not reliable at 921600 baud. <code>dwc2,dr_mode=peripheral</code> turns
+the Pi's micro-USB port marked USB into a USB device for the sight picture
+(5.2 step 4).</p></div><div class="blk"><h3>5.2 Wire the E-Port Development Kit to the Pi</h3><p>Do all wiring with the aircraft <strong>powered off</strong>.</p></div><div class="blk"><div class="diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 830" font-family="Arial, Helvetica, sans-serif">
+  <rect width="1180" height="830" fill="#ffffff"/>
+  <style>
+    .box { fill: #f4f7fb; stroke: #3d5a80; stroke-width: 2.5; rx: 10; }
+    .chip { fill: #fdf4e7; stroke: #b5651d; }
+    .kit { fill: #eef3ea; stroke: #2f6b3a; }
+    .pi { fill: #fdfdfd; stroke: #3d5a80; }
+    .title { font-size: 24px; font-weight: bold; fill: #1d3557; }
+    .sub { font-size: 17.5px; fill: #33415c; }
+    .port { font-size: 17px; font-weight: bold; fill: #33415c; }
+    .pin { font-size: 17.5px; fill: #1d3557; font-weight: bold; }
+    .pinname { font-size: 17px; fill: #33415c; }
+    .lg { font-size: 17px; fill: #33415c; }
+  </style>
+
+  <!-- ===================== Matrice 4T ===================== -->
+  <rect class="box kit" x="40" y="80" width="250" height="150" rx="10"/>
+  <text class="title" x="165" y="120" text-anchor="middle">Matrice 4T</text>
+  <rect x="230" y="140" width="60" height="40" rx="6" fill="#ffffff" stroke="#2f6b3a" stroke-width="2"/>
+  <text class="sub" x="260" y="165" text-anchor="middle">E-Port</text>
+  <text class="sub" x="165" y="205" text-anchor="middle">(powered off while wiring)</text>
+
+  <!-- coaxial cable -->
+  <line x1="290" y1="160" x2="320" y2="160" stroke="#555" stroke-width="9"/>
+  <line x1="290" y1="160" x2="320" y2="160" stroke="#999" stroke-width="5"/>
+
+  <!-- USB cable: E-Port kit USB port -> Pi micro-USB (USB port) — carries
+       the sight picture; can also power the Pi -->
+  <path d="M 480 80 L 480 40 L 1000 40 L 1000 60" fill="none" stroke="#6a4c93" stroke-width="9" stroke-linejoin="round"/>
+  <path d="M 480 80 L 480 40 L 1000 40 L 1000 60" fill="none" stroke="#b79fd8" stroke-width="5" stroke-linejoin="round"/>
+  <circle cx="480" cy="80" r="6" fill="#6a4c93"/>
+  <circle cx="1000" cy="60" r="6" fill="#6a4c93"/>
+  <text class="lg" x="505" y="32">USB</text>
+  <text class="lg" x="650" y="30" text-anchor="middle">sight picture + power</text>
+  <text class="lg" x="985" y="32" text-anchor="end">micro-USB marked USB</text>
+
+  <!-- ===================== E-Port dev kit ===================== -->
+  <rect class="box" x="320" y="80" width="300" height="210" rx="10"/>
+  <text class="title" x="446" y="115" text-anchor="middle">E-Port Development Kit</text>
+  <text class="sub" x="446" y="142" text-anchor="middle">USB mode switch = Host</text>
+  <text class="sub" x="446" y="164" text-anchor="middle">E-Port dip switch = ON</text>
+  <!-- ports on the right edge: label inside, wire starts at edge dot -->
+  <text class="port" x="596" y="128" text-anchor="end">TX</text>
+  <text class="port" x="596" y="172" text-anchor="end">RX</text>
+  <text class="port" x="596" y="216" text-anchor="end">GND</text>
+  <text class="port" x="596" y="260" text-anchor="end">5 V</text>
+  <circle cx="612" cy="123" r="5" fill="#1d6fd1"/>
+  <circle cx="612" cy="167" r="5" fill="#0f9d8f"/>
+  <circle cx="612" cy="211" r="5" fill="#222222"/>
+  <circle cx="612" cy="255" r="5" fill="#c1121f"/>
+
+  <!-- ===================== SDK certified chip ===================== -->
+  <rect class="box chip" x="320" y="430" width="300" height="270" rx="10"/>
+  <text class="title" x="470" y="465" text-anchor="middle">SDK Certified Chip</text>
+  <text class="sub" x="470" y="490" text-anchor="middle">I2C @ 0x2A, required on Matrice 4</text>
+  <text class="port" x="596" y="525" text-anchor="end">VCC</text>
+  <text class="port" x="596" y="560" text-anchor="end">GND</text>
+  <text class="port" x="596" y="595" text-anchor="end">I2C_SDA</text>
+  <text class="port" x="596" y="630" text-anchor="end">I2C_SCL</text>
+  <text class="port" x="596" y="665" text-anchor="end">NRST</text>
+  <circle cx="612" cy="520" r="5" fill="#e07a1f"/>
+  <circle cx="612" cy="555" r="5" fill="#222222"/>
+  <circle cx="612" cy="590" r="5" fill="#7b2cbf"/>
+  <circle cx="612" cy="625" r="5" fill="#c9184a"/>
+  <circle cx="612" cy="660" r="5" fill="#6b7f2a"/>
+
+  <!-- ===================== Drop kit ===================== -->
+  <line x1="165" y1="230" x2="165" y2="445" stroke="#2f6b3a" stroke-width="3.5"/>
+  <polygon points="165,445 158,428 172,428" fill="#2f6b3a"/>
+  <text class="sub" x="178" y="345">aircraft port</text>
+  <rect class="box kit" x="40" y="445" width="250" height="140" rx="10"/>
+  <text class="title" x="165" y="482" text-anchor="middle">Drop kit</text>
+  <text class="sub" x="165" y="508" text-anchor="middle">on the aircraft —</text>
+  <text class="sub" x="165" y="530" text-anchor="middle">E-Port Lite or battery</text>
+  <text class="sub" x="165" y="552" text-anchor="middle">USB-C, kit dependent</text>
+
+  <!-- ===================== Raspberry Pi ===================== -->
+  <rect class="box pi" x="850" y="60" width="300" height="600" rx="10"/>
+  <text class="title" x="1000" y="92" text-anchor="middle">Raspberry Pi Zero 2 W</text>
+  <text class="sub" x="1000" y="114" text-anchor="middle">header pins used (1–10)</text>
+
+  <!-- pin pads: y = 128 + i*52 -->
+  <!-- pin 1 -->
+  <rect x="870" y="128" width="260" height="34" rx="6" fill="#fff4e0" stroke="#e07a1f" stroke-width="2"/>
+  <circle cx="886" cy="145" r="5" fill="#e07a1f"/>
+  <text class="pin" x="898" y="150">1</text>
+  <text class="pinname" x="922" y="150">3.3 V — chip VCC</text>
+  <!-- pin 2 -->
+  <rect x="870" y="180" width="260" height="34" rx="6" fill="#ffe9e9" stroke="#c1121f" stroke-width="2"/>
+  <circle cx="886" cy="197" r="5" fill="#c1121f"/>
+  <text class="pin" x="898" y="202">2</text>
+  <text class="pinname" x="922" y="202">5 V — kit 5 V output</text>
+  <!-- pin 3 -->
+  <rect x="870" y="232" width="260" height="34" rx="6" fill="#f1e8fb" stroke="#7b2cbf" stroke-width="2"/>
+  <circle cx="886" cy="249" r="5" fill="#7b2cbf"/>
+  <text class="pin" x="898" y="254">3</text>
+  <text class="pinname" x="922" y="254">GPIO2 (SDA) — chip SDA</text>
+  <!-- pin 5 -->
+  <rect x="870" y="284" width="260" height="34" rx="6" fill="#fbe6ef" stroke="#c9184a" stroke-width="2"/>
+  <circle cx="886" cy="301" r="5" fill="#c9184a"/>
+  <text class="pin" x="898" y="306">5</text>
+  <text class="pinname" x="922" y="306">GPIO3 (SCL) — chip SCL</text>
+  <!-- pin 6 -->
+  <rect x="870" y="336" width="260" height="34" rx="6" fill="#eeeeee" stroke="#222222" stroke-width="2"/>
+  <circle cx="886" cy="353" r="5" fill="#222222"/>
+  <text class="pin" x="898" y="358">6</text>
+  <text class="pinname" x="922" y="358">GND — kit GND</text>
+  <!-- pin 7 -->
+  <rect x="870" y="388" width="260" height="34" rx="6" fill="#eef2dd" stroke="#6b7f2a" stroke-width="2"/>
+  <circle cx="886" cy="405" r="5" fill="#6b7f2a"/>
+  <text class="pin" x="898" y="410">7</text>
+  <text class="pinname" x="922" y="410">GPIO4 — chip NRST</text>
+  <!-- pin 8 -->
+  <rect x="870" y="440" width="260" height="34" rx="6" fill="#ddf3f1" stroke="#0f9d8f" stroke-width="2"/>
+  <circle cx="886" cy="457" r="5" fill="#0f9d8f"/>
+  <text class="pin" x="898" y="462">8</text>
+  <text class="pinname" x="922" y="462">GPIO14 (TXD) — kit RX</text>
+  <!-- pin 9 -->
+  <rect x="870" y="492" width="260" height="34" rx="6" fill="#eeeeee" stroke="#222222" stroke-width="2"/>
+  <circle cx="886" cy="509" r="5" fill="#222222"/>
+  <text class="pin" x="898" y="514">9</text>
+  <text class="pinname" x="922" y="514">GND — chip GND</text>
+  <!-- pin 10 -->
+  <rect x="870" y="544" width="260" height="34" rx="6" fill="#e0ecfb" stroke="#1d6fd1" stroke-width="2"/>
+  <circle cx="886" cy="561" r="5" fill="#1d6fd1"/>
+  <text class="pin" x="898" y="566">10</text>
+  <text class="pinname" x="930" y="566">GPIO15 (RXD) — kit TX</text>
+
+  <text class="sub" x="1000" y="615" text-anchor="middle">TX and RX cross over</text>
+  <text class="sub" x="1000" y="640" text-anchor="middle">— all grounds are common</text>
+
+  <!-- ===================== wires: dev kit -> pi ===================== -->
+  <path d="M 617 123 C 735 123, 735 561, 870 561" fill="none" stroke="#1d6fd1" stroke-width="3.5"/>
+  <path d="M 617 167 C 730 167, 730 457, 870 457" fill="none" stroke="#0f9d8f" stroke-width="3.5"/>
+  <path d="M 617 211 C 725 211, 725 353, 870 353" fill="none" stroke="#222222" stroke-width="3.5"/>
+  <path d="M 617 255 C 720 255, 720 197, 870 197" fill="none" stroke="#c1121f" stroke-width="3.5"/>
+
+  <!-- ===================== wires: chip -> pi ===================== -->
+  <path d="M 617 520 C 700 520, 760 145, 870 145" fill="none" stroke="#e07a1f" stroke-width="3.5"/>
+  <path d="M 617 555 C 720 555, 760 509, 870 509" fill="none" stroke="#222222" stroke-width="3.5"/>
+  <path d="M 617 590 C 700 590, 760 249, 870 249" fill="none" stroke="#7b2cbf" stroke-width="3.5"/>
+  <path d="M 617 625 C 705 625, 765 301, 870 301" fill="none" stroke="#c9184a" stroke-width="3.5"/>
+  <path d="M 617 660 C 710 660, 770 405, 870 405" fill="none" stroke="#6b7f2a" stroke-width="3.5"/>
+
+  <!-- ===================== legend ===================== -->
+  <rect x="40" y="715" width="740" height="105" rx="8" fill="#f7f7f7" stroke="#999" stroke-width="1"/>
+  <text class="title" x="60" y="742" font-size="16">Wire colours</text>
+  <line x1="60" y1="765" x2="95" y2="765" stroke="#c1121f" stroke-width="4"/><text class="lg" x="103" y="770">5 V power</text>
+  <line x1="60" y1="795" x2="95" y2="795" stroke="#e07a1f" stroke-width="4"/><text class="lg" x="103" y="800">3.3 V (chip VCC)</text>
+  <line x1="280" y1="765" x2="315" y2="765" stroke="#222222" stroke-width="4"/><text class="lg" x="323" y="770">GND</text>
+  <line x1="280" y1="795" x2="315" y2="795" stroke="#6b7f2a" stroke-width="4"/><text class="lg" x="323" y="800">NRST (reset)</text>
+  <line x1="455" y1="765" x2="490" y2="765" stroke="#1d6fd1" stroke-width="4"/><text class="lg" x="498" y="770">kit TX → Pi RXD</text>
+  <line x1="455" y1="795" x2="490" y2="795" stroke="#0f9d8f" stroke-width="4"/><text class="lg" x="498" y="800">kit RX → Pi TXD</text>
+  <line x1="665" y1="765" x2="700" y2="765" stroke="#7b2cbf" stroke-width="4"/><text class="lg" x="708" y="770">I2C SDA</text>
+  <line x1="665" y1="795" x2="700" y2="795" stroke="#c9184a" stroke-width="4"/><text class="lg" x="708" y="800">I2C SCL</text>
+</svg>
+</div><div class="caption">Build 1 wiring. TX and RX cross over; all grounds are common.</div></div><div class="blk"><table>
+<thead>
+<tr>
+<th>From</th>
+<th>To Raspberry Pi</th>
+<th>Pi header pin</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>E-Port kit UART <strong>TX</strong></td>
+<td>GPIO15 (RXD)</td>
+<td>10</td>
+</tr>
+<tr>
+<td>E-Port kit UART <strong>RX</strong></td>
+<td>GPIO14 (TXD)</td>
+<td>8</td>
+</tr>
+<tr>
+<td>E-Port kit <strong>GND</strong></td>
+<td>GND</td>
+<td>6</td>
+</tr>
+<tr>
+<td>E-Port kit <strong>5 V</strong> output</td>
+<td>5 V</td>
+<td>2</td>
+</tr>
+</tbody>
+</table></div><div class="blk"><p>On the E-Port kit: set the USB mode switch to <strong>Host</strong> and the E-Port dip
+switch to <strong>ON</strong>. Check the 5 V output with a multimeter before connecting
+the Pi.</p></div><div class="blk"><p>Then add the USB cable for the sight picture: from the E-Port kit's USB
+port to the Pi's micro-USB port marked <strong>USB</strong> (not PWR). The <code>droppoint</code>
+package brings the link service up by itself — check it with
+<code>ls /dev/usb-ffs/bulk1</code> (should list <code>ep0 ep1 ep2</code>) and
+<code>systemctl status droppoint-usb-gadget</code>.</p></div><div class="blk"><p>The USB cable also carries 5 V. Try powering the Pi from the cable alone —
+boot it with the 5 V jumper left off and confirm it starts. If the Pi does
+not boot reliably from the cable, put the 5 V jumper back and fit a
+<strong>USB power blocker</strong> (passes data, blocks the 5 V line) in the USB cable
+so the two supplies are not joined. Confirm on the bench that the link
+still comes up.</p></div><div class="blk"><p>The E-Port coaxial USB-C cable is not keyed. If the kit does not power up,
+one end is reversed: flip the other end to match.</p></div><div class="blk"><h3>5.3 Wire the SDK Certified Chip</h3><p>The Matrice 4T will not accept a third-party payload without this chip.
+DropPoint talks to it over I2C at address 0x2A and resets it at start-up.</p></div><div class="blk"><table>
+<thead>
+<tr>
+<th>Certified chip pin</th>
+<th>To Raspberry Pi</th>
+<th>Pi header pin</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>VCC</td>
+<td>3.3 V</td>
+<td>1</td>
+</tr>
+<tr>
+<td>GND</td>
+<td>GND</td>
+<td>9</td>
+</tr>
+<tr>
+<td>I2C_SDA</td>
+<td>GPIO2 (SDA)</td>
+<td>3</td>
+</tr>
+<tr>
+<td>I2C_SCL</td>
+<td>GPIO3 (SCL)</td>
+<td>5</td>
+</tr>
+<tr>
+<td>NRST</td>
+<td>GPIO4</td>
+<td>7</td>
+</tr>
+</tbody>
+</table></div><div class="blk"><div class="diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 620" font-family="Arial, Helvetica, sans-serif">
+  <rect width="1160" height="620" fill="#ffffff"/>
+  <style>
+    .title { font-size: 23px; font-weight: bold; fill: #1d3557; }
+    .sub { font-size: 17px; fill: #33415c; }
+    .pinnum { font-size: 17px; fill: #556; text-anchor: middle; }
+    .padnum { font-size: 19px; font-weight: bold; fill: #1d3557; }
+    .padname { font-size: 18px; font-weight: bold; fill: #33415c; }
+    .padrole { font-size: 17px; fill: #556; }
+  </style>
+
+  <text class="title" x="60" y="46">40-pin header — the nine positions this build uses</text>
+  <text class="sub" x="60" y="70">Odd pins on the left column, even on the right; pin 1 is the square pad.</text>
+
+  <!-- ===================== full 2x20 header ===================== -->
+  <rect x="140" y="90" width="200" height="500" rx="14" fill="#f4f4f4" stroke="#3d5a80" stroke-width="2.5"/>
+
+  <!-- pin-1 orientation marker -->
+  <rect x="152" y="98" width="14" height="14" fill="#3d5a80"/>
+
+  <!-- generated rows: odd x=210, even x=270, y=110+i*26 -->
+  <!-- row contents hand-written: used pins get signal colour + white fill -->
+  <!-- i=0..19, odd pin = 2i+1, even = 2i+2 -->
+
+  <!-- row 1: pins 1,2 -->
+  <circle cx="210" cy="110" r="10" fill="#e07a1f"/><text class="pinnum" x="190" y="114">1</text>
+  <circle cx="270" cy="110" r="10" fill="#c1121f"/><text class="pinnum" x="292" y="114">2</text>
+  <!-- row 2: pins 3,4 -->
+  <circle cx="210" cy="136" r="10" fill="#7b2cbf"/><text class="pinnum" x="190" y="140">3</text>
+  <circle cx="270" cy="136" r="10" fill="#cccccc"/><text class="pinnum" x="292" y="140">4</text>
+  <!-- row 3: pins 5,6 -->
+  <circle cx="210" cy="162" r="10" fill="#c9184a"/><text class="pinnum" x="190" y="166">5</text>
+  <circle cx="270" cy="162" r="10" fill="#222222"/><text class="pinnum" x="292" y="166">6</text>
+  <!-- row 4: pins 7,8 -->
+  <circle cx="210" cy="188" r="10" fill="#6b7f2a"/><text class="pinnum" x="190" y="192">7</text>
+  <circle cx="270" cy="188" r="10" fill="#0f9d8f"/><text class="pinnum" x="292" y="192">8</text>
+  <!-- row 5: pins 9,10 -->
+  <circle cx="210" cy="214" r="10" fill="#222222"/><text class="pinnum" x="190" y="218">9</text>
+  <circle cx="270" cy="214" r="10" fill="#1d6fd1"/><text class="pinnum" x="292" y="218">10</text>
+  <!-- rows 6-20: pins 11-40, unused -->
+  <circle cx="210" cy="240" r="8" fill="#cccccc"/><circle cx="270" cy="240" r="8" fill="#cccccc"/>
+  <circle cx="210" cy="266" r="8" fill="#cccccc"/><circle cx="270" cy="266" r="8" fill="#cccccc"/>
+  <circle cx="210" cy="292" r="8" fill="#cccccc"/><circle cx="270" cy="292" r="8" fill="#cccccc"/>
+  <circle cx="210" cy="318" r="8" fill="#cccccc"/><circle cx="270" cy="318" r="8" fill="#cccccc"/>
+  <circle cx="210" cy="344" r="8" fill="#cccccc"/><circle cx="270" cy="344" r="8" fill="#cccccc"/>
+  <circle cx="210" cy="370" r="8" fill="#cccccc"/><circle cx="270" cy="370" r="8" fill="#cccccc"/>
+  <circle cx="210" cy="396" r="8" fill="#cccccc"/><circle cx="270" cy="396" r="8" fill="#cccccc"/>
+  <circle cx="210" cy="422" r="8" fill="#cccccc"/><circle cx="270" cy="422" r="8" fill="#cccccc"/>
+  <circle cx="210" cy="448" r="8" fill="#cccccc"/><circle cx="270" cy="448" r="8" fill="#cccccc"/>
+  <circle cx="210" cy="474" r="8" fill="#cccccc"/><circle cx="270" cy="474" r="8" fill="#cccccc"/>
+  <circle cx="210" cy="500" r="8" fill="#cccccc"/><circle cx="270" cy="500" r="8" fill="#cccccc"/>
+  <circle cx="210" cy="526" r="8" fill="#cccccc"/><circle cx="270" cy="526" r="8" fill="#cccccc"/>
+  <circle cx="210" cy="552" r="8" fill="#cccccc"/><circle cx="270" cy="552" r="8" fill="#cccccc"/>
+  <circle cx="210" cy="578" r="8" fill="#cccccc"/><circle cx="270" cy="578" r="8" fill="#cccccc"/>
+  <text class="pinnum" x="190" y="244">11</text><text class="pinnum" x="296" y="582">40</text>
+  <text class="sub" x="240" y="608" text-anchor="middle">pins 11–40 unused</text>
+
+  <!-- ===================== detail: the used pins ===================== -->
+  <text class="title" x="430" y="110" font-size="17">Pins 1–10 in order</text>
+
+  <!-- rows: y = 140 + i*50 -->
+  <rect x="430" y="124" width="700" height="40" rx="8" fill="#fff4e0" stroke="#e07a1f" stroke-width="2"/>
+  <text class="padnum" x="446" y="151">1</text>
+  <text class="padname" x="480" y="151">3.3 V</text>
+  <text class="padrole" x="700" y="151">certified chip VCC</text>
+
+  <rect x="430" y="174" width="700" height="40" rx="8" fill="#ffe9e9" stroke="#c1121f" stroke-width="2"/>
+  <text class="padnum" x="446" y="201">2</text>
+  <text class="padname" x="480" y="201">5 V</text>
+  <text class="padrole" x="700" y="201">E-Port kit 5 V output</text>
+
+  <rect x="430" y="224" width="700" height="40" rx="8" fill="#f1e8fb" stroke="#7b2cbf" stroke-width="2"/>
+  <text class="padnum" x="446" y="251">3</text>
+  <text class="padname" x="480" y="251">GPIO2 (SDA)</text>
+  <text class="padrole" x="700" y="251">certified chip I2C_SDA</text>
+
+  <rect x="430" y="274" width="700" height="40" rx="8" fill="#fbe6ef" stroke="#c9184a" stroke-width="2"/>
+  <text class="padnum" x="446" y="301">5</text>
+  <text class="padname" x="480" y="301">GPIO3 (SCL)</text>
+  <text class="padrole" x="700" y="301">certified chip I2C_SCL</text>
+
+  <rect x="430" y="324" width="700" height="40" rx="8" fill="#eeeeee" stroke="#222222" stroke-width="2"/>
+  <text class="padnum" x="446" y="351">6</text>
+  <text class="padname" x="480" y="351">GND</text>
+  <text class="padrole" x="700" y="351">E-Port kit GND</text>
+
+  <rect x="430" y="374" width="700" height="40" rx="8" fill="#eef2dd" stroke="#6b7f2a" stroke-width="2"/>
+  <text class="padnum" x="446" y="401">7</text>
+  <text class="padname" x="480" y="401">GPIO4</text>
+  <text class="padrole" x="700" y="401">certified chip NRST (reset)</text>
+
+  <rect x="430" y="424" width="700" height="40" rx="8" fill="#ddf3f1" stroke="#0f9d8f" stroke-width="2"/>
+  <text class="padnum" x="446" y="451">8</text>
+  <text class="padname" x="480" y="451">GPIO14 (TXD)</text>
+  <text class="padrole" x="700" y="451">E-Port kit RX</text>
+
+  <rect x="430" y="474" width="700" height="40" rx="8" fill="#eeeeee" stroke="#222222" stroke-width="2"/>
+  <text class="padnum" x="446" y="501">9</text>
+  <text class="padname" x="480" y="501">GND</text>
+  <text class="padrole" x="700" y="501">certified chip GND</text>
+
+  <rect x="430" y="524" width="700" height="40" rx="8" fill="#e0ecfb" stroke="#1d6fd1" stroke-width="2"/>
+  <text class="padnum" x="446" y="551">10</text>
+  <text class="padname" x="480" y="551">GPIO15 (RXD)</text>
+  <text class="padrole" x="700" y="551">E-Port kit TX</text>
+</svg>
+</div><div class="caption">The nine Raspberry Pi header pins this build uses.</div></div><div class="blk"><p>Check it responds before going further:</p><pre><code>sudo -u droppoint /opt/droppoint/bin/droppoint --check-auth-chip --config /opt/droppoint/config
+</code></pre></div><div class="blk"><p>(Run this after installing the software in 5.5.) It should report the chip
+found at 0x2A. If not, recheck the five wires and the chip's orientation in
+its socket.</p></div><div class="blk"><h3>5.4 Mount and weigh</h3><ol>
+<li>Fix the E-Port board and the Pi to the aircraft so that nothing can reach
+   the propellers, block a vision sensor or cover the GNSS antenna.</li>
+<li>Fit the drop kit as its maker instructs.</li>
+<li>Weigh everything you added except the payload: computer, E-Port board,
+   wiring, chip, mounts and drop kit. Write the figure down for 5.6.</li>
+<li>The aircraft's limit is <strong>200 g including the payload</strong>.</li>
+</ol></div><div class="blk"><h3>5.5 Install the software</h3><p>Copy the package to the Pi (for example with <code>scp</code>), then:</p><pre><code>sudo dpkg -i droppoint-m4t_&lt;version&gt;_arm64.deb
+</code></pre></div><div class="blk"><img class="shot" src="screens/s6-m4t-install.png"><div class="caption">Real capture: the same install on an ARM64 Linux machine.</div></div><div class="blk"><h3>5.6 Configure</h3><ol>
+<li>Put your DJI values in the credentials file:</li>
+</ol></div><div class="blk"><pre><code>sudo nano /etc/droppoint/credentials.yaml
+</code></pre></div><div class="blk"><ol start="2">
+<li>Edit the aircraft settings:</li>
+</ol></div><div class="blk"><pre><code>sudo nano /opt/droppoint/config/aircraft.yaml
+</code></pre></div><div class="blk"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Set it to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>uart_device</code></td>
+<td><code>/dev/serial0</code></td>
+</tr>
+<tr>
+<td><code>psdk_link_mode</code></td>
+<td><code>uart_and_usb_bulk</code> (already set in this profile)</td>
+</tr>
+<tr>
+<td><code>sight.enabled</code></td>
+<td><code>true</code> (already set in this profile)</td>
+</tr>
+<tr>
+<td><code>onboard_equipment_kg</code></td>
+<td>The weight from 5.4, in kilograms</td>
+</tr>
+<tr>
+<td><code>release.kit</code></td>
+<td>Your kit: <code>jz_ad2</code>, <code>czi_ft4p</code> or <code>czi_th2</code></td>
+</tr>
+<tr>
+<td><code>auth_chip.enabled</code></td>
+<td><code>true</code> (already set in this profile)</td>
+</tr>
+</tbody>
+</table></div><div class="blk"><ol start="3">
+<li>Check the configuration without the aircraft:</li>
+</ol></div><div class="blk"><pre><code>sudo -u droppoint /opt/droppoint/bin/droppoint --selftest --no-link --config /opt/droppoint/config
+</code></pre></div><div class="blk"><p>Every line should be <code>[OK]</code>, <code>[INFO]</code> or <code>[WARN]</code>. A <code>[FAIL]</code> line says what
+to fix. Always run the self-test as the <code>droppoint</code> user, as shown.</p></div><div class="blk"><h3>5.7 Power up and bind</h3><ol>
+<li>With everything connected, power on the aircraft and the remote
+   controller. The Matrice 4T E-Port does not support hot-plugging: connect
+   first, power second.</li>
+<li>Connect the aircraft to the PC and open DJI Assistant 2. Sign in with the
+   developer account, open the <strong>Payload SDK</strong> page and press <strong>Bind</strong>.
+   Until it is bound, DropPoint's log says the SDK accessory is not bound.</li>
+<li>Run the full self-test and read the report:</li>
+</ol></div><div class="blk"><pre><code>sudo systemctl stop droppoint
+sudo -u droppoint /opt/droppoint/bin/droppoint --selftest --config /opt/droppoint/config
+sudo systemctl start droppoint
+</code></pre></div><div class="blk"><p>Each telemetry topic should be listed as acquired. Record the result.</p></div><div class="blk newpage"><h2>6. Build 2 — Matrice 400 with a Raspberry Pi</h2><h3>6.1 Prepare the Raspberry Pi</h3><p>The standard link to the aircraft is one USB cable — the Pi only needs its
+USB device mode turned on.</p></div><div class="blk"><ol>
+<li>Flash <strong>Raspberry Pi OS Lite (64-bit)</strong> to the microSD card with Raspberry
+   Pi Imager. In the imager's settings set a user name and password, your
+   Wi-Fi, and enable SSH.</li>
+<li>Boot the Pi, log in over SSH and edit <code>/boot/firmware/config.txt</code>. Under
+   <code>[all]</code> add <code>dtoverlay=dwc2,dr_mode=peripheral</code>, then reboot. This turns
+   the Pi's USB device port (Pi Zero 2 W: the micro-USB port marked USB, not
+   PWR; Pi 4 / Pi 5: the USB-C port) into the link to the aircraft.</li>
+</ol></div><div class="blk"><p>No UART or I2C setup is needed for this build — the certified chip is inside
+DJI's E-Port V2 coaxial cable. (The UART lines from 5.1 only matter for the
+text-only alternatives in 6.3; on a Raspberry Pi 5 the header UART is
+<code>/dev/ttyAMA0</code>, not <code>/dev/serial0</code> — see 6.3.)</p></div><div class="blk"><h3>6.2 Fit the hardware</h3><p>DJI's load limits per gimbal connector — the limit covers the kit plus
+everything on its hooks at once:</p><table>
+<thead>
+<tr>
+<th>Connector</th>
+<th>Load limit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Single downward gimbal connector</td>
+<td>1.4 kg</td>
+</tr>
+<tr>
+<td>Dual downward gimbal connector, per mount</td>
+<td>0.95 kg</td>
+</tr>
+<tr>
+<td>Third gimbal connector, quick-release</td>
+<td>3 kg</td>
+</tr>
+<tr>
+<td>Third gimbal connector, screw-locked</td>
+<td>6 kg</td>
+</tr>
+</tbody>
+</table></div><div class="blk"><ol>
+<li>Fit the Zenmuse H30T on the downward gimbal connector, as its maker
+   instructs.</li>
+<li>Fit the drop kit on a gimbal connector within the load table above.
+   For drop loads above about 0.6 kg with the CZI TH4 that means the third
+   gimbal connector.</li>
+<li>Plug the E-Port V2 coaxial cable from a free aircraft E-Port V2 port —
+   DJI's guide uses <strong>E1</strong> — to the development board. Set the board
+   switches <strong>ENABLE → ON</strong> and <strong>SWITCH → EXPAND</strong> (EXPAND routes the
+   aircraft USB to the board's external Type-A port).</li>
+<li>Fix the board and the computer so nothing can reach the propellers,
+   block a vision sensor or cover the GNSS antenna. Weigh everything you
+   added except the payload and note the figure for 6.4.</li>
+</ol></div><div class="blk"><h3>6.3 Connect the computer</h3><p>The standard link is one USB cable: it carries the commands to the aircraft
+and the sight picture back to Pilot 2.</p></div><div class="blk"><div class="diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 460" font-family="Arial, Helvetica, sans-serif">
+  <rect width="1180" height="460" fill="#ffffff"/>
+  <style>
+    .box { fill: #f4f7fb; stroke: #3d5a80; stroke-width: 2.5; rx: 10; }
+    .air { fill: #e8f0e8; stroke: #2f6b3a; }
+    .pi { fill: #fdfdfd; stroke: #3d5a80; }
+    .title { font-size: 22px; font-weight: bold; fill: #1d3557; }
+    .sub { font-size: 17px; fill: #33415c; }
+    .port { font-size: 17px; font-weight: bold; fill: #33415c; }
+    .lg { font-size: 17px; fill: #33415c; }
+  </style>
+
+  <!-- ===================== Matrice 400 ===================== -->
+  <rect class="box air" x="30" y="90" width="210" height="160" rx="10"/>
+  <text class="title" x="135" y="130" text-anchor="middle">Matrice 400</text>
+  <rect x="148" y="150" width="92" height="40" rx="6" fill="#ffffff" stroke="#2f6b3a" stroke-width="2"/>
+  <text class="sub" x="194" y="175" text-anchor="middle">E-Port V2</text>
+  <text class="sub" x="135" y="225" text-anchor="middle">(powered off)</text>
+
+  <!-- coaxial cable with the certified chip inside -->
+  <line x1="240" y1="170" x2="380" y2="170" stroke="#555" stroke-width="9"/>
+  <line x1="240" y1="170" x2="380" y2="170" stroke="#999" stroke-width="5"/>
+  <text class="sub" x="310" y="145" text-anchor="middle">coaxial cable</text>
+  <text class="sub" x="310" y="205" text-anchor="middle">certified chip</text>
+  <text class="sub" x="310" y="223" text-anchor="middle">inside the cable</text>
+
+  <!-- ===================== E-Port V2 dev board ===================== -->
+  <rect class="box" x="380" y="70" width="290" height="200" rx="10"/>
+  <text class="title" x="525" y="105" text-anchor="middle">E-Port V2</text>
+  <text class="title" x="525" y="128" text-anchor="middle">Development board</text>
+  <text class="sub" x="525" y="152" text-anchor="middle">SWITCH → EXPAND</text>
+  <text class="sub" x="525" y="172" text-anchor="middle">ENABLE → ON</text>
+  <rect x="595" y="195" width="65" height="30" rx="6" fill="#ffffff" stroke="#3d5a80" stroke-width="2"/>
+  <text class="sub" x="627" y="215" text-anchor="middle">USB out</text>
+
+  <!-- single USB cable board -> Pi device port: commands + sight video -->
+  <path d="M 670 210 L 860 210" fill="none" stroke="#1d6fd1" stroke-width="4.5"/>
+  <polygon points="860,210 844,203 844,217" fill="#1d6fd1"/>
+  <rect x="652" y="155" width="190" height="50" rx="7" fill="#ffffff" stroke="#1d6fd1" stroke-width="1.5"/>
+  <text class="port" x="747" y="176" text-anchor="middle" fill="#1d6fd1">USB (bulk)</text>
+  <text class="sub" x="747" y="196" text-anchor="middle" fill="#1d6fd1">commands + sight video</text>
+  <text class="sub" x="745" y="243" text-anchor="middle">data + 5 V power</text>
+
+  <!-- ===================== Raspberry Pi ===================== -->
+  <rect class="box pi" x="855" y="60" width="315" height="300" rx="10"/>
+  <text class="title" x="1012" y="95" text-anchor="middle">Raspberry Pi</text>
+  <text class="sub" x="1012" y="117" text-anchor="middle">device port used</text>
+
+  <rect x="875" y="140" width="265" height="36" rx="6" fill="#e0ecfb" stroke="#1d6fd1" stroke-width="2"/>
+  <circle cx="891" cy="158" r="5" fill="#1d6fd1"/>
+  <text class="port" x="903" y="163">USB-C / micro-USB data</text>
+
+  <text class="sub" x="1012" y="215" text-anchor="middle">Pi Zero 2 W: micro-USB marked USB</text>
+  <text class="sub" x="1012" y="237" text-anchor="middle">Pi 4 / Pi 5: USB-C port</text>
+  <text class="sub" x="1012" y="278" text-anchor="middle">needs dtoverlay=dwc2,</text>
+  <text class="sub" x="1012" y="300" text-anchor="middle">dr_mode=peripheral</text>
+  <text class="sub" x="1012" y="322" text-anchor="middle">link device: /dev/usb-ffs/bulk1</text>
+  <text class="sub" x="1012" y="344" text-anchor="middle">Pi 5: XT30 power + power blocker</text>
+
+  <!-- legend -->
+  <rect x="30" y="330" width="450" height="100" rx="8" fill="#f7f7f7" stroke="#999" stroke-width="1"/>
+  <text class="title" x="50" y="358" font-size="16">Cable colours</text>
+  <line x1="50" y1="380" x2="90" y2="380" stroke="#555" stroke-width="6"/><text class="lg" x="100" y="385">E-Port V2 coaxial cable</text>
+  <line x1="50" y1="405" x2="90" y2="405" stroke="#1d6fd1" stroke-width="4"/><text class="lg" x="100" y="410">USB data cable (data + power)</text>
+</svg>
+</div><div class="caption">Build 2, standard link. One USB cable carries commands and the sight video.</div></div><div class="blk"><ol>
+<li>Cable the board's USB port to the Pi's USB device port (Pi Zero 2 W
+   micro-USB port marked <strong>USB</strong>, not PWR; Pi 4 / Pi 5 USB-C), with the
+   <code>dtoverlay=dwc2,dr_mode=peripheral</code> line from 6.1 in place.</li>
+<li>The <code>droppoint</code> package brings the link service up by itself — it runs
+   <code>droppoint-usb-gadget</code> in <code>MODE=bulk</code> from
+   <code>/etc/droppoint/usb-gadget.conf</code>. Check it:</li>
+</ol></div><div class="blk"><pre><code>ls /dev/usb-ffs/bulk1
+systemctl status droppoint-usb-gadget
+</code></pre></div><div class="blk"><p><code>ls</code> should list <code>ep0 ep1 ep2</code>.</p></div><div class="blk"><p><strong>Power.</strong> On a Pi Zero 2 W and Pi 4 the same cable powers the computer —
+do not also feed 5 V from the XT30 (DJI's own E-Port V2 guide powers a
+Pi 4B this way). A <strong>Raspberry Pi 5</strong> wants a 5 V supply of at least
+3 A: power it from the board's 5 V XT30 through the Pi's 5 V and GND
+header pins and put a <strong>USB power blocker</strong> (passes data, blocks the
+5 V line) in the USB cable so the two supplies are not joined. Confirm
+on the bench that the link still comes up.</p></div><div class="blk"><p><strong>Text-only alternatives (no marker picture)</strong></p><p>If you only want the text window and controls — no sight view — either of
+these carries the commands instead. For both set <code>sight.enabled: false</code>
+and <code>psdk_link_mode: only_uart</code> in <code>aircraft.yaml</code> (see 6.4).</p></div><div class="blk"><p><em>Adapter wiring.</em> A USB-to-TTL serial module (FT232 or CP2102, 3.3 V) on
+the board's USB port, wired to the Pi's header:</p><div class="diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 640" font-family="Arial, Helvetica, sans-serif">
+  <rect width="1180" height="640" fill="#ffffff"/>
+  <style>
+    .box { fill: #f4f7fb; stroke: #3d5a80; stroke-width: 2.5; rx: 10; }
+    .air { fill: #e8f0e8; stroke: #2f6b3a; }
+    .ttl { fill: #fdf4e7; stroke: #b5651d; }
+    .pi { fill: #fdfdfd; stroke: #3d5a80; }
+    .title { font-size: 22px; font-weight: bold; fill: #1d3557; }
+    .sub { font-size: 17px; fill: #33415c; }
+    .port { font-size: 17px; font-weight: bold; fill: #33415c; }
+    .pin { font-size: 17.5px; font-weight: bold; fill: #1d3557; }
+    .pinname { font-size: 17px; fill: #33415c; }
+    .lg { font-size: 17px; fill: #33415c; }
+  </style>
+
+  <!-- ===================== Matrice 400 ===================== -->
+  <rect class="box air" x="30" y="90" width="210" height="160" rx="10"/>
+  <text class="title" x="135" y="130" text-anchor="middle">Matrice 400</text>
+  <rect x="148" y="150" width="92" height="40" rx="6" fill="#ffffff" stroke="#2f6b3a" stroke-width="2"/>
+  <text class="sub" x="194" y="175" text-anchor="middle">E-Port V2</text>
+  <text class="sub" x="135" y="225" text-anchor="middle">(powered off)</text>
+
+  <!-- coaxial cable with the certified chip inside -->
+  <line x1="240" y1="170" x2="380" y2="170" stroke="#555" stroke-width="9"/>
+  <line x1="240" y1="170" x2="380" y2="170" stroke="#999" stroke-width="5"/>
+  <text class="sub" x="310" y="145" text-anchor="middle">coaxial cable</text>
+  <text class="sub" x="310" y="205" text-anchor="middle">certified chip</text>
+  <text class="sub" x="310" y="223" text-anchor="middle">inside the cable</text>
+
+  <!-- ===================== E-Port V2 dev board ===================== -->
+  <rect class="box" x="380" y="70" width="290" height="240" rx="10"/>
+  <text class="title" x="525" y="105" text-anchor="middle">E-Port V2</text>
+  <text class="title" x="525" y="128" text-anchor="middle">Development board</text>
+  <text class="sub" x="525" y="152" text-anchor="middle">SWITCH → EXPAND</text>
+  <text class="sub" x="525" y="172" text-anchor="middle">ENABLE → ON</text>
+  <rect x="595" y="195" width="65" height="30" rx="6" fill="#ffffff" stroke="#3d5a80" stroke-width="2"/>
+  <text class="sub" x="627" y="215" text-anchor="middle">USB out</text>
+  <text class="port" x="505" y="258" text-anchor="middle">5 V XT30 output</text>
+  <circle cx="505" cy="275" r="5" fill="#c1121f"/>
+
+  <!-- USB link board -> TTL -->
+  <line x1="670" y1="210" x2="680" y2="210" stroke="#1d6fd1" stroke-width="3.5"/>
+  <polygon points="680,210 666,204 666,216" fill="#1d6fd1"/>
+
+  <!-- ===================== USB-to-TTL ===================== -->
+  <rect class="box ttl" x="680" y="140" width="170" height="140" rx="10"/>
+  <text class="title" x="765" y="175" text-anchor="middle">USB-to-TTL</text>
+  <text class="sub" x="765" y="197" text-anchor="middle">FT232 / CP2102</text>
+  <text class="sub" x="765" y="216" text-anchor="middle">3.3 V</text>
+  <text class="port" x="828" y="240" text-anchor="end">TXD</text>
+  <text class="port" x="828" y="264" text-anchor="end">RXD</text>
+  <text class="port" x="828" y="286" text-anchor="end">GND</text>
+  <circle cx="842" cy="235" r="5" fill="#1d6fd1"/>
+  <circle cx="842" cy="259" r="5" fill="#0f9d8f"/>
+  <circle cx="842" cy="281" r="5" fill="#222222"/>
+
+  <!-- ===================== Raspberry Pi ===================== -->
+  <rect class="box pi" x="860" y="60" width="290" height="480" rx="10"/>
+  <text class="title" x="1005" y="95" text-anchor="middle">Raspberry Pi</text>
+  <text class="sub" x="1005" y="117" text-anchor="middle">header pins used</text>
+
+  <!-- pin 2 -->
+  <rect x="875" y="140" width="265" height="36" rx="6" fill="#ffe9e9" stroke="#c1121f" stroke-width="2"/>
+  <circle cx="891" cy="158" r="5" fill="#c1121f"/>
+  <text class="pin" x="903" y="163">2</text>
+  <text class="pinname" x="925" y="163">5 V — board XT30</text>
+  <!-- pin 6 -->
+  <rect x="875" y="192" width="265" height="36" rx="6" fill="#eeeeee" stroke="#222222" stroke-width="2"/>
+  <circle cx="891" cy="210" r="5" fill="#222222"/>
+  <text class="pin" x="903" y="215">6</text>
+  <text class="pinname" x="925" y="215">GND — XT30 + TTL</text>
+  <!-- pin 8 -->
+  <rect x="875" y="244" width="265" height="36" rx="6" fill="#ddf3f1" stroke="#0f9d8f" stroke-width="2"/>
+  <circle cx="891" cy="262" r="5" fill="#0f9d8f"/>
+  <text class="pin" x="903" y="267">8</text>
+  <text class="pinname" x="925" y="267">GPIO14 (TXD) — TTL RXD</text>
+  <!-- pin 10 -->
+  <rect x="875" y="296" width="265" height="36" rx="6" fill="#e0ecfb" stroke="#1d6fd1" stroke-width="2"/>
+  <circle cx="891" cy="314" r="5" fill="#1d6fd1"/>
+  <text class="pin" x="903" y="319">10</text>
+  <text class="pinname" x="933" y="319">GPIO15 (RXD) — TTL TXD</text>
+
+  <text class="sub" x="1005" y="380" text-anchor="middle">TX and RX cross over;</text>
+  <text class="sub" x="1005" y="402" text-anchor="middle">pin 6 carries both grounds</text>
+  <text class="sub" x="1005" y="450" text-anchor="middle">No certified-chip wiring:</text>
+  <text class="sub" x="1005" y="472" text-anchor="middle">it is inside the cable</text>
+
+  <!-- wires TTL -> pi -->
+  <path d="M 847 235 C 840 235, 835 314, 875 314" fill="none" stroke="#1d6fd1" stroke-width="3.5"/>
+  <path d="M 847 259 C 845 259, 845 262, 875 262" fill="none" stroke="#0f9d8f" stroke-width="3.5"/>
+  <path d="M 847 281 C 840 281, 835 210, 875 210" fill="none" stroke="#222222" stroke-width="3.5"/>
+
+  <!-- wires XT30 5V + GND -> pins 2 and 6, routed along the bottom -->
+  <path d="M 505 275 C 505 420, 540 505, 700 505 C 820 505, 856 505, 856 400 C 856 200, 870 158, 875 158"
+        fill="none" stroke="#c1121f" stroke-width="3.5"/>
+  <path d="M 505 275 C 505 440, 535 545, 690 545 C 800 545, 846 545, 846 420 C 846 250, 865 210, 875 210"
+        fill="none" stroke="#222222" stroke-width="3.5"/>
+  <text class="port" x="700" y="497" fill="#c1121f">5 V</text>
+  <text class="port" x="700" y="560" fill="#222222">GND</text>
+
+  <!-- legend -->
+  <rect x="30" y="470" width="450" height="140" rx="8" fill="#f7f7f7" stroke="#999" stroke-width="1"/>
+  <text class="title" x="50" y="498" font-size="16">Wire colours</text>
+  <line x1="50" y1="520" x2="90" y2="520" stroke="#c1121f" stroke-width="4"/><text class="lg" x="100" y="525">5 V (XT30)</text>
+  <line x1="50" y1="545" x2="90" y2="545" stroke="#222222" stroke-width="4"/><text class="lg" x="100" y="550">GND</text>
+  <line x1="230" y1="520" x2="270" y2="520" stroke="#1d6fd1" stroke-width="4"/><text class="lg" x="280" y="525">TTL TXD → Pi RXD</text>
+  <line x1="230" y1="545" x2="270" y2="545" stroke="#0f9d8f" stroke-width="4"/><text class="lg" x="280" y="550">TTL RXD → Pi TXD</text>
+  <line x1="50" y1="575" x2="90" y2="575" stroke="#1d6fd1" stroke-width="4" stroke-dasharray="6,5"/><text class="lg" x="100" y="580">USB (inside cable)</text>
+</svg>
+</div><div class="caption">Build 2, text-only alternative. The USB-to-TTL module turns the E-Port V2&#x27;s USB into a serial link.</div></div><div class="blk"><table>
+<thead>
+<tr>
+<th>USB-to-TTL module</th>
+<th>To Raspberry Pi</th>
+<th>Pi header pin</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TXD</td>
+<td>GPIO15 (RXD)</td>
+<td>10</td>
+</tr>
+<tr>
+<td>RXD</td>
+<td>GPIO14 (TXD)</td>
+<td>8</td>
+</tr>
+<tr>
+<td>GND</td>
+<td>GND</td>
+<td>6</td>
+</tr>
+</tbody>
+</table></div><div class="blk"><p>Power the Pi from the board's 5 V XT30 output (pins 2 and 6). Set
+<code>/etc/droppoint/usb-gadget.conf</code> to <code>MODE=off</code>, <code>uart_device</code> to
+<code>/dev/serial0</code> (Raspberry Pi 5: <code>/dev/ttyAMA0</code> — on a Pi 5 <code>serial0</code> is
+the 3-pin debug connector; add <code>dtparam=uart0=on</code> under <code>[all]</code> in
+<code>config.txt</code> instead of the dwc2 line and enable the serial port in
+<code>raspi-config</code> as in 5.1 step 3) and <code>uart_usb_vid</code>/<code>uart_usb_pid</code> to the
+adapter's USB id (FT232 <code>0x0403</code>/<code>0x6001</code>, CP2102 <code>0x10C4</code>/<code>0xEA60</code>).</p></div><div class="blk"><p><em>Serial-mode USB cable.</em> The same single USB cable can carry the commands
+as a serial link instead: set <code>MODE=vcom</code> in
+<code>/etc/droppoint/usb-gadget.conf</code> (the gadget then appears as
+<code>0x2CA3:0xF002</code>, device <code>/dev/ttyGS0</code>), keep the dwc2 line, and set
+<code>uart_device: /dev/ttyGS0</code> and <code>uart_usb_vid</code>/<code>uart_usb_pid</code> to
+<code>0x2CA3</code>/<code>0xF002</code>.</p></div><div class="blk"><h3>6.4 Install and configure</h3><ol>
+<li>Copy the package to the Pi (for example with <code>scp</code>) and install:</li>
+</ol></div><div class="blk"><pre><code>sudo dpkg -i droppoint-m400_&lt;version&gt;_arm64.deb
+</code></pre></div><div class="blk"><ol start="2">
+<li>Put your DJI values in <code>/etc/droppoint/credentials.yaml</code>, then check
+   <code>/opt/droppoint/config/aircraft.yaml</code>. It is already set up for the
+   standard USB link and the sight — you normally only touch the weight
+   and the kit:</li>
+</ol></div><div class="blk"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Set it to</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>onboard_equipment_kg</code></td>
+<td>The weight from 6.2, in kilograms</td>
+</tr>
+<tr>
+<td><code>release.kit</code></td>
+<td>Your kit (shipped default <code>czi_th4</code>)</td>
+</tr>
+<tr>
+<td><code>release.mount_limit_kg</code></td>
+<td>The connector's limit from the table in 6.2 (shipped default <code>3.0</code>)</td>
+</tr>
+<tr>
+<td><code>psdk_link_mode</code></td>
+<td><code>only_usb_bulk</code> (already set in this profile)</td>
+</tr>
+<tr>
+<td><code>sight.enabled</code></td>
+<td><code>true</code> (already set in this profile)</td>
+</tr>
+<tr>
+<td><code>sight.fps</code>, <code>sight.bitrate_kbps</code></td>
+<td>Only if the picture stutters — see chapter 11 (shipped <code>10</code>, <code>1500</code>)</td>
+</tr>
+<tr>
+<td><code>uart_device</code>, <code>uart_usb_vid</code>, <code>uart_usb_pid</code></td>
+<td>Text-only alternatives only — see 6.3</td>
+</tr>
+</tbody>
+</table></div><div class="blk"><h3>6.5 Self-test, bind and full self-test</h3><p>Run the no-link self-test as in 5.6 step 3, then bind in DJI Assistant 2
+and run the full self-test as in 5.7.</p></div><div class="blk newpage"><h2>7. Build 3 — Matrice 400 with DJI Manifold 3 (optional)</h2><div class="diagram"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 640" font-family="Arial, Helvetica, sans-serif">
+  <rect width="1160" height="640" fill="#ffffff"/>
+  <style>
+    .box { fill: #f4f7fb; stroke: #3d5a80; stroke-width: 2.5; rx: 10; }
+    .air { fill: #e8f0e8; stroke: #2f6b3a; }
+    .title { font-size: 23px; font-weight: bold; fill: #1d3557; }
+    .sub { font-size: 18px; fill: #33415c; }
+    .wire { font-size: 17px; font-style: italic; fill: #33415c; }
+    .port { font-size: 17px; font-weight: bold; fill: #2f6b3a; }
+  </style>
+
+  <!-- ===================== Matrice 400 ===================== -->
+  <rect class="box air" x="430" y="220" width="300" height="160" rx="10"/>
+  <text class="title" x="580" y="268" text-anchor="middle">Matrice 400</text>
+  <text class="sub" x="580" y="296" text-anchor="middle">payload ports</text>
+
+  <!-- ===================== left: drop kit ===================== -->
+  <rect class="box" x="40" y="220" width="270" height="130" rx="10"/>
+  <text class="title" x="175" y="262" text-anchor="middle">Drop kit</text>
+  <text class="sub" x="175" y="290" text-anchor="middle">E-Port V2 kit or SkyPort kit</text>
+  <line x1="310" y1="285" x2="430" y2="285" stroke="#2f6b3a" stroke-width="3.5"/>
+  <polygon points="310,285 326,279 326,291" fill="#2f6b3a"/>
+  <polygon points="430,285 414,279 414,291" fill="#2f6b3a"/>
+  <text class="port" x="370" y="270" text-anchor="middle">payload port</text>
+
+  <!-- ===================== right: Manifold 3 ===================== -->
+  <rect class="box" x="850" y="200" width="280" height="160" rx="10"/>
+  <text class="title" x="990" y="245" text-anchor="middle">Manifold 3</text>
+  <text class="sub" x="990" y="273" text-anchor="middle">DropPoint installed as a</text>
+  <text class="sub" x="990" y="295" text-anchor="middle">.dpk app (Pilot 2 or</text>
+  <text class="sub" x="990" y="317" text-anchor="middle">dji_app_ctl install)</text>
+  <line x1="730" y1="285" x2="850" y2="285" stroke="#c1121f" stroke-width="3.5"/>
+  <polygon points="730,285 746,279 746,291" fill="#c1121f"/>
+  <polygon points="850,285 834,279 834,291" fill="#c1121f"/>
+  <text class="port" x="790" y="270" text-anchor="middle">E-Port V2 E3</text>
+  <text class="wire" x="790" y="310" text-anchor="middle">power + data</text>
+
+  <!-- ===================== bottom: camera ===================== -->
+  <rect class="box" x="445" y="500" width="270" height="100" rx="10"/>
+  <text class="title" x="580" y="540" text-anchor="middle">Zenmuse H30T</text>
+  <text class="sub" x="580" y="568" text-anchor="middle">gimbal camera</text>
+  <line x1="580" y1="380" x2="580" y2="500" stroke="#555" stroke-width="3.5"/>
+  <polygon points="580,380 573,396 587,396" fill="#555"/>
+  <polygon points="580,500 573,484 587,484" fill="#555"/>
+  <text class="port" x="615" y="445">gimbal port</text>
+
+  <!-- ===================== top: PC via debug USB-C ===================== -->
+  <rect class="box" x="445" y="40" width="270" height="110" rx="10"/>
+  <text class="title" x="580" y="80" text-anchor="middle">PC (setup only)</text>
+  <text class="sub" x="580" y="107" text-anchor="middle">SSH to 192.168.42.140</text>
+  <text class="sub" x="580" y="129" text-anchor="middle">install + debug the .dpk</text>
+  <line x1="580" y1="150" x2="580" y2="220" stroke="#1d6fd1" stroke-width="3.5"/>
+  <polygon points="580,150 573,166 587,166" fill="#1d6fd1"/>
+  <polygon points="580,220 573,204 587,204" fill="#1d6fd1"/>
+  <text class="port" x="615" y="190" fill="#1d6fd1">USB-C debug port</text>
+
+  <!-- caption note -->
+  <text class="wire" x="40" y="470">Every device gets its own aircraft port —</text>
+  <text class="wire" x="40" y="492">the Manifold 3 carries the certified chip</text>
+  <text class="wire" x="40" y="514">inside DJI's cable path; nothing else</text>
+  <text class="wire" x="40" y="536">needs wiring.</text>
+</svg>
+</div><div class="caption">Build 3. The Manifold 3, the camera and the drop kit each take one aircraft port.</div></div><div class="blk"><h3>7.1 Fit the hardware</h3><ol>
+<li>Mount the Manifold 3 and plug it into E-Port V2 port <strong>E3</strong>. Secure the
+   connector with its screws.</li>
+<li>Fit the H30T on the gimbal port and the drop kit on its own port, as each
+   maker instructs — within the connector load table in 6.2 step 2. Note
+   which port the drop kit is on.</li>
+<li>Weigh everything except the payload and note the figure.</li>
+</ol></div><div class="blk"><h3>7.2 Make the install file</h3><p>A Manifold 3 application is a <code>.dpk</code> file that DJI Pilot 2 installs. DJI
+checks the application ID inside it, so the file must contain your
+credentials: you make it yourself and never share it.</p></div><div class="blk"><ol>
+<li>Connect the PC to the aircraft's USB-C debug port and power the aircraft.
+   The Manifold 3 answers at <code>192.168.42.140</code> on port E3 (<code>.120</code> on E1,
+   <code>.130</code> on E2). DJI's default login is user <code>dji</code>, password <code>dji</code>.</li>
+<li>Copy the package and your credentials file to it:</li>
+</ol></div><div class="blk"><pre><code>scp droppoint-m400_&lt;version&gt;_arm64.deb credentials.yaml dji@192.168.42.140:
+</code></pre></div><div class="blk"><ol start="3">
+<li>Log in with <code>ssh dji@192.168.42.140</code> and unpack the package. The shipped
+   profile is for the Raspberry Pi build — edit the <strong>Manifold 3 variant</strong>
+   it carries (<code>onboard_equipment_kg</code>, <code>release.kit</code>,
+   <code>release.mount_limit_kg</code>, <code>camera_mount_position</code>):</li>
+</ol></div><div class="blk"><pre><code>dpkg-deb -x droppoint-m400_*_arm64.deb dp
+nano dp/opt/droppoint/config/variants/manifold3/aircraft.yaml
+</code></pre></div><div class="blk"><ol start="4">
+<li>Make the install file — the tool applies that Manifold 3 profile by
+   itself:</li>
+</ol></div><div class="blk"><pre><code>dp/opt/droppoint/bin/droppoint-make-dpk --credentials credentials.yaml --out .
+</code></pre></div><div class="blk"><img class="shot" src="screens/s11-make-dpk.png"><div class="caption">Real capture: making the install file on an ARM64 Linux machine with test credentials.</div></div><div class="blk"><h3>7.3 Install and start</h3><ol>
+<li>Copy the <code>DropPoint-M400_v&lt;version&gt;.dpk</code> file to the remote controller by
+   USB cable or SD card.</li>
+<li>In DJI Pilot 2 open the Manifold 3 page, choose <strong>Application
+   Management</strong>, press <strong>+</strong> and pick the file.</li>
+<li>Open the camera view. DropPoint's icon appears on the left; tap it to
+   start. The sight view is on in the Manifold 3 profile — nothing extra
+   is needed (chapter 11).</li>
+<li>Bind the payload in DJI Assistant 2 as in 5.7 step 2.</li>
+<li>Delete <code>credentials.yaml</code> and the <code>.dpk</code> from the Manifold 3 home folder
+   and from the remote controller once it is installed.</li>
+</ol></div><div class="blk"><p>For bench work you can instead install over SSH with
+<code>dji_app_ctl install -i DropPoint-M400_v&lt;version&gt;.dpk</code>; DJI says to test the
+final install through Pilot 2.</p></div><div class="blk"><h2>8. Set up the drop kit</h2><ol>
+<li>Set <code>release.kit</code> to the kit you bought. <code>droppoint --list-kits</code> prints
+   the names.</li>
+<li>Leave <code>release.backend</code> as <code>external_operator</code> to begin with: DropPoint
+   guides and counts down, and the operator triggers the kit.</li>
+<li><strong>CZI TH2 only:</strong> in Pilot 2 set the bottom auxiliary light to <strong>Off</strong>,
+   not Auto. The TH2 releases when that light comes on.</li>
+<li><strong>Matrice 400 only, optional:</strong> to let DropPoint trigger the kit itself,
+   find the kit's drop button with</li>
+</ol></div><div class="blk"><pre><code>droppoint --probe-widgets &lt;port number&gt;
+</code></pre></div><div class="blk"><p>then set <code>release.backend: psdk_widget</code> and fill in <code>release.widget</code> with
+   the port and button number it printed. Bench test with empty hooks.</p></div><div class="blk"><img class="shot" src="screens/s10-list-kits.png"><div class="caption">Real capture: the kit list printed by the software.</div></div><div class="blk"><h2>9. Terrain data</h2><p>Without the laser (Builds 1 and 2) target height comes from terrain tiles.</p></div><div class="blk"><ol>
+<li>Get SRTM 1-arc-second <code>.hgt</code> tiles for your operating area. Each file is
+   named after its south-west corner, for example <code>N33E073.hgt</code>.</li>
+<li>Copy them to <code>/opt/droppoint/data/dem/</code> (Build 3: into <code>dp/opt/droppoint/data/dem/</code>
+   before making the install file).</li>
+<li>Always start DropPoint <strong>before take-off</strong>. On the ground it records the
+   take-off height and ties the tiles to it.</li>
+</ol></div><div class="blk"><p>With no tile for the area DropPoint assumes flat ground at take-off height
+and says so on screen.</p></div><div class="blk"><h2>10. Controls in DJI Pilot 2</h2><img class="shot" src="screens/s8-widgets-illustration.png"><div class="caption">Illustration, not a screenshot: the ten controls DropPoint registers. DJI Pilot 2 cannot be captured without an aircraft.</div></div><div class="blk"><p>SET TARGET, CONFIRM, ARM, RELEASE and ABORT appear on the main screen; CLEAR
+TARGET, MODE, PAYLOAD, TEMP and SURFACE are on the payload settings page.</p></div><div class="blk"><p>If Pilot 2's custom button settings list DropPoint's controls for your
+controller, map ARM, RELEASE and ABORT to physical buttons — a physical
+button is safer than a touch target in flight. Otherwise use the on-screen
+controls.</p></div><div class="blk newpage"><h2>11. The DropPoint sight view</h2><p>Besides its controls and status text, DropPoint appears in DJI Pilot 2 as
+a <strong>camera view</strong>: the DropPoint sight. Open it the way Pilot 2 switches
+between cameras on the aircraft — the same picker you use for the DJI
+camera. The picture is DropPoint's own; it is not drawn on the DJI
+camera's video.</p></div><div class="blk"><p>The five frames below are real output from practice mode — the same
+picture Pilot 2 shows.</p></div><div class="blk"><img class="shot" src="screens/sight-1-no-target.png"><div class="caption">Real output from practice mode. No target yet: the banner reads `-- NO TARGET` and the map is empty.</div></div><div class="blk"><img class="shot" src="screens/sight-2-target-set.png"><div class="caption">Real output from practice mode. Target set (the red TGT bullseye with its green acceptable-miss ring); the yellow IMPACT marker is where the payload would land if released now.</div></div><div class="blk"><img class="shot" src="screens/sight-3-armed-off-target.png"><div class="caption">Real output from practice mode. Armed with the marker short of the target: it stays yellow and `MISS NOW` says how far off it is.</div></div><div class="blk"><img class="shot" src="screens/sight-4-on-target.png"><div class="caption">Real output from practice mode. The marker is on the target: it turns green and the banner counts down.</div></div><div class="blk"><img class="shot" src="screens/sight-5-crosswind.png"><div class="caption">Real output from practice mode. An automatic run-in in a 5 m/s crosswind: the dashed line is the ground track, the wind inset shows direction and speed.</div></div><div class="blk"><p>What you see, top to bottom:</p><ul>
+<li><strong>Banner</strong> — the same status line as the text window. Red while the drop
+  is held back (the reason is in the text), dark blue while steering,
+  green when it reads <code>&gt;&gt; DROP</code>.</li>
+<li><strong>Left column</strong> — height above target (HGT), range and bearing (RNG,
+  BRG), ground speed (GS), fall time (FALL), <code>MISS NOW</code> (how far the
+  landing point is from the target right now), the scatter radius (CEP),
+  the predicted miss of an automatic run (XTRK), the mode and the payload
+  name. <code>--</code> means the value is not available yet.</li>
+<li><strong>Map</strong> — the aircraft symbol is the triangle; <code>N</code> marks true north and
+  the rings show the range scale. The red bullseye is the target, with its
+  acceptable-miss ring and the scatter circles. The <strong>IMPACT</strong> marker is
+  where the payload lands if released now: <strong>yellow while it is off the
+  target, green when it is on it</strong>. The dashed line is the aircraft's
+  ground track.</li>
+<li><strong>Wind inset</strong> — the estimated wind (speed, the bearing it comes FROM
+  and an arrow) or <code>WIND CALM</code> / <code>WIND --</code>.</li>
+</ul></div><div class="blk"><p>How to use it: aim the aircraft's own camera at the landing spot, press
+SET TARGET then CONFIRM, then switch to the DropPoint view. Fly so the
+marker sits on the target — when it turns green, drop.</p></div><div class="blk"><p>The marker is a prediction, and a real drop scatters — gusts and payload
+tumbling move the landing point. The circles around the marker show that
+scatter. How tight it is in practice depends on calibrating each payload
+(chapter 13) — uncalibrated payload profiles carry the <code>PAYLOAD PROFILE
+UNCALIBRATED</code> caution bar you see in the frames.</p></div><div class="blk"><p>If the picture stutters on a small computer, lower its cost in
+<code>aircraft.yaml</code>: <code>sight.width</code>/<code>sight.height</code> to 960x540, and/or
+<code>sight.fps</code> to 5 (<code>sight.bitrate_kbps</code> may go 300–6000; shipped 1500).</p></div><div class="blk"><p>You can see the sight without an aircraft — practice mode writes the same
+frames to PNG files:</p><pre><code>/opt/droppoint/bin/droppoint_sim_main --sim hover --profile /opt/droppoint/config --sight-out /tmp/sight
+</code></pre></div><div class="blk"><p>If the picture cannot start — the USB link is not up — DropPoint keeps
+running normally with the text window and controls, and the self-test
+says <code>sight camera not started</code> with the reason.</p></div><div class="blk"><h2>12. Bench test — before any flight</h2><p>Do this indoors or on the ground with <strong>propellers removed</strong> and <strong>no
+payload on the hooks</strong>.</p></div><div class="blk"><ol>
+<li>Power on. DropPoint's status window appears in Pilot 2 and reads
+   <code>-- NO TARGET</code>; the sight view shows the same.</li>
+<li>Press each control once and confirm the status window reacts.</li>
+<li>Check the attitude signs in the log: tilt the nose down and pitch should
+   go negative; roll right and roll should go positive; point the camera
+   straight down and gimbal pitch should read about −90°.</li>
+<li>Press ABORT in every state and confirm it disarms.</li>
+<li>Trigger the drop kit and confirm exactly one hook opens.</li>
+<li>Power-cycle and confirm DropPoint starts by itself.</li>
+</ol></div><div class="blk"><p>Stop and resolve anything that does not behave as described.</p></div><div class="blk"><h2>13. First flights and calibration</h2><ol>
+<li><strong>Wind estimate.</strong> Hover in a wind you have measured with a hand
+   anemometer. Adjust <code>cda_airframe</code> in <code>aircraft.yaml</code> until DropPoint's
+   wind matches, then set <code>airframe_calibrated: true</code>.</li>
+<li><strong>Payload.</strong> For each payload profile make five drops in calm air over an
+   empty, marked area, measure where each lands, and run
+   <code>droppoint_calibrate</code>. Update <code>payloads.yaml</code> with the result.</li>
+<li>Keep people clear of the drop area at all times. Follow your aviation
+   authority's rules for dropping objects from an aircraft.</li>
+</ol></div><div class="blk"><h2>14. Flying a drop</h2><ol>
+<li>Start DropPoint before take-off and wait for its window in Pilot 2.</li>
+<li>Climb to the release height and <strong>hover for at least 5 seconds</strong>.</li>
+<li>Put the crosshair on the landing spot. SET TARGET, check the range and
+   bearing shown, CONFIRM.</li>
+<li>Switch to the DropPoint sight view and ARM. Fly so the IMPACT marker
+   sits on the target — or follow the steering line, for example
+   <code>&gt;&gt; MOVE 4.0m BRG 265</code> — until the marker turns green and the window
+   reads <code>&gt;&gt; DROP OK</code>.</li>
+<li>Trigger the drop kit, then press RELEASE to log the drop.</li>
+</ol></div><div class="blk"><img class="shot" src="screens/s9-floating-window.png"><div class="caption">Text exactly as DropPoint sends it; shown here outside DJI Pilot 2.</div></div><div class="blk"><h2>15. Troubleshooting</h2><table>
+<thead>
+<tr>
+<th>What you see</th>
+<th>Likely cause</th>
+<th>What to do</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>No DropPoint controls in Pilot 2</td>
+<td>Payload not bound, or certified chip not answering</td>
+<td>Bind in DJI Assistant 2; run <code>--check-auth-chip</code> (Build 1)</td>
+</tr>
+<tr>
+<td>Log says the SDK accessory is not bound</td>
+<td>Binding not done</td>
+<td>Chapter 5.7 step 2</td>
+</tr>
+<tr>
+<td>E-Port kit has no power</td>
+<td>Coaxial USB-C cable reversed, or dip switch off</td>
+<td>Flip one cable end; set the dip switch ON</td>
+</tr>
+<tr>
+<td>Self-test: <code>required subscription topic &lt;name&gt; MISSING</code></td>
+<td>Link not up, wrong <code>uart_device</code>, TX and RX not crossed</td>
+<td>Check wiring table and <code>uart_device</code></td>
+</tr>
+<tr>
+<td>No DropPoint camera view in Pilot 2</td>
+<td>USB link not up — the sight travels over USB, not UART</td>
+<td>Check <code>ls /dev/usb-ffs/bulk1</code> and <code>systemctl status droppoint-usb-gadget</code>; the self-test says <code>sight camera not started</code> with the reason</td>
+</tr>
+<tr>
+<td>Self-test warns <code>/dev/usb-ffs/bulk1/ep1</code> not present</td>
+<td>The USB gadget service is not running, or <code>dtoverlay=dwc2,dr_mode=peripheral</code> missing and no reboot</td>
+<td><code>systemctl status droppoint-usb-gadget</code>; check the overlay line in <code>/boot/firmware/config.txt</code> and reboot</td>
+</tr>
+<tr>
+<td>Sight picture stutters</td>
+<td>Encoding cost on a small computer</td>
+<td><code>sight.width</code>/<code>sight.height</code> to 960x540 and/or <code>sight.fps</code> to 5 in <code>aircraft.yaml</code> (chapter 11)</td>
+</tr>
+<tr>
+<td>No marker picture wanted</td>
+<td>—</td>
+<td>Text-only alternatives in 6.3 (M400) or <code>sight.enabled: false</code>, <code>psdk_link_mode: only_uart</code> and <code>MODE=off</code> in <code>/etc/droppoint/usb-gadget.conf</code>, no USB cable (M4T); the text window and controls are unchanged</td>
+</tr>
+<tr>
+<td>No link on the Matrice 400, standard USB build</td>
+<td>Board SWITCH not on EXPAND, or the link service is not running</td>
+<td>Set SWITCH to EXPAND; <code>systemctl status droppoint-usb-gadget</code></td>
+</tr>
+<tr>
+<td>No link on the Matrice 400, text-only adapter build</td>
+<td><code>uart_usb_vid</code>/<code>uart_usb_pid</code> do not match the adapter, or <code>MODE</code> not <code>off</code> in <code>/etc/droppoint/usb-gadget.conf</code></td>
+<td>Match the adapter ids (6.3); set <code>MODE=off</code></td>
+</tr>
+<tr>
+<td>No link on a Raspberry Pi 5, text-only build</td>
+<td><code>uart_device</code> still set to <code>/dev/serial0</code> — that is the Pi 5's debug connector</td>
+<td>Set <code>uart_device</code> to <code>/dev/ttyAMA0</code>; the self-test prints a warning for exactly this</td>
+</tr>
+<tr>
+<td>Service will not start: aircraft model mismatch</td>
+<td>Wrong package or profile for this aircraft</td>
+<td>Install the package for your aircraft</td>
+</tr>
+<tr>
+<td>Refuses to start: payload exceeds max_payload_kg</td>
+<td>Build is too heavy for that payload</td>
+<td>Lighten the build or remove that payload profile</td>
+</tr>
+<tr>
+<td><code>XX HOLD - NO WIND ESTIMATE, HOVER 5 S</code></td>
+<td>Not hovered long enough</td>
+<td>Hold a steady hover for 5 seconds</td>
+</tr>
+<tr>
+<td><code>XX HOLD - NO TERRAIN ELEVATION AVAILABLE</code></td>
+<td>Started in the air, or no tile and flat fallback off</td>
+<td>Land, restart on the ground; add tiles</td>
+</tr>
+<tr>
+<td><code>XX HOLD - GNSS SATELLITE COUNT LOW</code></td>
+<td>Fewer than 12 satellites</td>
+<td>Wait in the open</td>
+</tr>
+<tr>
+<td>AUTO cannot be selected</td>
+<td>The drop kit is operator-triggered</td>
+<td>Expected; use MANUAL</td>
+</tr>
+<tr>
+<td><code>XX HOLD - LICENSE EXPIRED - CONTACT VENDOR</code></td>
+<td>The 30-day trial ran out</td>
+<td>Send your device code to the vendor and install the <code>.lic</code> you get back (chapter 17)</td>
+</tr>
+<tr>
+<td><code>.dpk</code> will not install</td>
+<td>App ID or version mismatch, or example credentials</td>
+<td>Remake it with your real credentials</td>
+</tr>
+</tbody>
+</table></div><div class="blk"><h2>16. Upgrades, logs and removal</h2><table>
+<thead>
+<tr>
+<th>Task</th>
+<th>Command</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Upgrade (keeps your settings and credentials)</td>
+<td><code>sudo dpkg -i droppoint-&lt;aircraft&gt;_&lt;new version&gt;_arm64.deb</code></td>
+</tr>
+<tr>
+<td>See the service state</td>
+<td><code>systemctl status droppoint</code></td>
+</tr>
+<tr>
+<td>Logs and the drop record</td>
+<td><code>/var/log/droppoint/</code> (<code>service.log</code>, <code>selftest.txt</code>, <code>drops.csv</code>)</td>
+</tr>
+<tr>
+<td>Remove (keeps credentials and logs)</td>
+<td><code>sudo dpkg -r droppoint-&lt;aircraft&gt;</code></td>
+</tr>
+</tbody>
+</table></div><div class="blk"><img class="shot" src="screens/s6-m4t-upgrade.png"><div class="caption">Real capture: an upgrade keeps settings and credentials; removal keeps credentials and logs.</div></div><div class="blk"><h2>17. License</h2><p>DropPoint runs a <strong>30-day trial</strong> from the first time it starts on a
+machine. Everything works during the trial. From day 20 the status window
+adds a <code>LICENSE: Nd LEFT</code> countdown line. After day 30 it refuses to ARM —
+the window reads <code>LICENSE EXPIRED - CONTACT VENDOR</code> — until you install a
+license. ABORT always works; safety is never gated by the license.</p></div><div class="blk"><p>Getting a license takes three steps:</p><ol>
+<li><strong>Read your device code.</strong> Either run <code>droppoint --device-id</code>, or just
+   look at the status window — for the first minute after every start it
+   shows <code>ID: DJI-XXXXX-XXXXX-XXXXX</code>. The code is derived from the
+   companion computer itself (the Raspberry Pi or the Manifold 3), not the
+   aircraft. Rebuilds and reinstalls on the same computer keep the same
+   code; moving the software to a different computer changes it.</li>
+<li><strong>Send the code to the vendor.</strong> You get back a short text file
+   (<code>*.lic</code>) containing one <code>DPL1-...</code> line.</li>
+<li><strong>Install it.</strong> <code>sudo droppoint --license-install yourfile.lic</code> (on the
+   Manifold 3, run the same command inside the app files over
+   <code>dji_app_ctl</code>/SSH — <code>droppoint-make-dpk</code> never packs a license into the
+   <code>.dpk</code>, so the key is always installed on the device itself).
+   <code>droppoint --license-status</code> prints <code>status: licensed</code>.</li>
+</ol></div><div class="blk"><p><code>--license-install</code> checks the license before writing it: a license for a
+different device, an expired one, or a corrupt file is refused with the
+reason printed. Licenses live at <code>/etc/droppoint/license.key</code> (or
+<code>config/license.key</code> inside a <code>.dpk</code>) and are never overwritten or removed
+by upgrades or package removal — like your credentials, they are site data.</p></div><div class="blk"><p>Two honest notes. The package contains compiled binaries only — a binary
+cannot be made unreadable or uncopyable, so the protection is not the
+binary but the license binding to your computer. And the trial clock is a
+file on disk (<code>/var/lib/droppoint/license.state</code> plus a mirror in
+<code>/var/log/droppoint/</code>): wiping both resets the trial. We treat that as an
+accepted limitation — a locked-down filesystem would break normal service
+operation — but be aware of it before reselling hardware.</p></div></div>
+<script>
+window.addEventListener('load', function () {
+  var flow = document.getElementById('flow');
+  var blocks = Array.prototype.slice.call(flow.children);
+  flow.parentNode.removeChild(flow);
+  var pageNum = document.querySelectorAll('.page').length;  // fixed pages first
+  var cur = null, limit = 0, used = 0;
+  function newPage() {
+    pageNum++;
+    cur = document.createElement('div');
+    cur.className = 'page';
+    var pn = document.createElement('div');
+    pn.className = 'pageno';
+    pn.textContent = 'DropPoint Setup Manual \u2014 page ' + pageNum;
+    cur.appendChild(pn);
+    document.body.appendChild(cur);
+    var cs = getComputedStyle(cur);
+    limit = cur.clientHeight - parseFloat(cs.paddingTop)
+          - parseFloat(cs.paddingBottom) - 2;
+    used = 0;
+  }
+  function shrink(b) {
+    var h = b.offsetHeight;
+    if (h > limit) {
+      var s = limit / h;
+      b.style.transformOrigin = 'top left';
+      b.style.transform = 'scale(' + s + ')';
+      b.style.width = (100 / s) + '%';
+      b.style.height = (limit) + 'px';
+    }
+    return Math.min(h, limit);
+  }
+  newPage();
+  for (var i = 0; i < blocks.length; i++) {
+    var b = blocks[i];
+    var had = used > 0;
+    if (had && b.classList.contains('newpage')) { newPage(); had = false; }
+    cur.appendChild(b);
+    var bh = b.offsetHeight;
+    if (had && used + bh > limit) {
+      // a small trailing block is pulled onto this page (scaled) instead of
+      // being stranded alone on the next one — images may squeeze a bit more
+      var avail = limit - used;
+      var minS = b.querySelector('img') ? 0.5 : 0.65;
+      if (bh <= avail / minS) {
+        var s = avail / bh;
+        b.style.transformOrigin = 'top left';
+        b.style.transform = 'scale(' + s + ')';
+        b.style.width = (100 / s) + '%';
+        used = limit;
+      } else {
+        cur.removeChild(b);
+        newPage();
+        cur.appendChild(b);
+        used = shrink(b);
+      }
+    } else if (!had && bh > limit) {
+      used = shrink(b);
+    } else {
+      used += bh;
+    }
+  }
+});
+</script>
+</body></html>

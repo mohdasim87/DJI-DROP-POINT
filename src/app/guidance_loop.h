@@ -125,7 +125,8 @@ private:
                                           double acceleration_mps2, const core::WindSample& wind,
                                           bool wind_valid, double gust_sigma_mps) const;
     std::string BuildFloatingWindowText(const core::Solution& solution, const core::gating::Evaluation& gates,
-                                         const core::AircraftState& aircraft, std::uint64_t now_us) const;
+                                         const core::AircraftState& aircraft, std::uint64_t now_us,
+                                         bool release_refused) const;
     void AppendDropLogEntry(const core::AircraftState& aircraft, const core::Solution& solution,
                             const core::gating::Evaluation& gates);
     void FillSightState(const core::AircraftState& aircraft, const core::Solution& solution,

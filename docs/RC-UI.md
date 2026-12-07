@@ -13,6 +13,10 @@ DropPoint does **not** replace DJI Pilot 2 and does **not** install anything on
 the RC controller. It runs on the companion computer and publishes:
 
 - a **floating text window** in the liveview (distance, miss, gates, state)
+- the **DropPoint sight** — a camera view in Pilot 2 with a top-down map
+  and the predicted landing point (yellow marker off target, green on it);
+  needs the USB-bulk link (`psdk_link_mode` `only_usb_bulk` or
+  `uart_and_usb_bulk`), which all shipped profiles use
 - an optional **widget panel** with buttons / release mode selector
 - audio cues through the companion-computer speaker / PSDK speaker route
 - optional liveview AI-marker overlay (Manifold 3 only)
@@ -60,9 +64,21 @@ by the DJI widget config files, not by this code.
 | **RELEASED** | `RELEASED - RETURN TO IDLE` | all inactive | "released" |
 | **ABORT** | `ABORT - <reason>` | SET TARGET active | "abort" |
 
+In a hover the window steers with `>> MOVE … BRG …` at any distance; a
+RELEASE press on a software-actuated backend while the miss-now exceeds
+`max_solution_divergence_m` (25 m shipped) does not fire — it is refused,
+the mission stays ARMED, and the window + sight caution carry
+`!! RELEASE REFUSED - MOVE CLOSER TO TARGET` for 3 s. An operator-actuated
+kit's press is bookkeeping and is always accepted.
+
 ## What is implemented today
 
 - Floating-window text via `DjiWidgetFloatingWindow_ShowMessage`.
+- Sight camera view: a PSDK camera (`DjiPayloadCamera_*`) streaming the
+  rendered sight as H.264 over the USB-bulk link — see
+  `src/psdk/sight_camera.cpp`. On the Raspberry Pi builds the computer is
+  the USB device `2CA3:F001` via FunctionFS (`/dev/usb-ffs/bulk{1,2,3}`,
+  `scripts/droppoint-usb-gadget` in `MODE=bulk`).
 - Audio countdown hook via `hal::IAudio`/`psdk::AudioSpeaker`; the PSDK speaker
   handler is registered, but the actual audio output path needs confirmation
   on real hardware (see `docs/OPEN-QUESTIONS.md` #10).

@@ -39,7 +39,7 @@ from pdf_common import (REPO, read, run, term_image, require_fresh, find_edge,
 MANUAL_MD = REPO / "docs/SETUP-MANUAL.md"
 DIAGRAMS = REPO / "docs" / "diagrams"
 # chapters that must open on a fresh page (per the layout spec)
-NEWPAGE_CHAPTERS = {5, 6, 7, 11}
+NEWPAGE_CHAPTERS = {5, 6, 7}
 FOOTER = "DropPoint Setup Manual"
 # TOC rows are est. 8.1 mm (h2) / 6.5 mm (h3); ~245 mm fits under the heading
 TOC_ROW_MM = {2: 8.1, 3: 6.5}

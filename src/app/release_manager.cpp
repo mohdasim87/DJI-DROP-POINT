@@ -110,6 +110,17 @@ void ReleaseManager::Update(const ReleaseManagerInputs& in) {
             auto_armed_announced_ = true;
         }
         if (mission_.Mode() == ReleaseMode::kManual && in.manual_release_pressed) {
+            // Hover gross-error protection: a software-actuated press too
+            // far off the target (or with no forward prediction) is refused
+            // — ARMED and the steering cue are kept, the refusal rides the
+            // window/sight for 3 s. An operator-actuated press is
+            // bookkeeping for a drop that has physically happened, so it is
+            // always accepted and logged.
+            if (in.auto_release_allowed && in.hover_release_blocked) {
+                release_refused_until_us_ = in.now_us + 3'000'000;
+                audio_.Speak("move closer");
+                return;
+            }
             Fire(in.now_us);
             return;
         }

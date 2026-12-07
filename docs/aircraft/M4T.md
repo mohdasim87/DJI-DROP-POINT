@@ -19,7 +19,7 @@ From DJI's Open Capability List (Matrice 4E/4T, E-Port column):
 | RC button mapping for widgets | Yes | ARM / RELEASE / ABORT / SET TARGET can be bound to RC buttons in Pilot 2 |
 | Camera management (laser rangefinder, zoom) | **No** | Target elevation comes from terrain data, not the laser |
 | Gimbal management | No | Not needed; the operator aims with the RC |
-| Liveview overlay (AI boxes, AR drawing) | **No** | No marker on the video; status is text only |
+| Liveview overlay (AI boxes, AR drawing) | **No** | No drawing on the DJI video — instead DropPoint's own top-down sight picture appears as a camera view (over the USB-bulk link) |
 | RC sound / vibration alarm | No | Countdown is shown as text, not spoken |
 
 The "No" rows become available only with a DJI Manifold 3 or with DJI's
@@ -51,7 +51,8 @@ aircraft and is not supported by the shipped profile.
 |---|---|
 | DJI E-Port Development Kit | Breaks the aircraft E-Port out to UART, USB and power |
 | DJI SDK Certified Chip | Required for third-party payloads on E-Port; without it the aircraft ignores the payload |
-| Companion computer, ARM64 Linux, glibc 2.31 or newer | As light as possible; needs one UART or a USB-serial adapter |
+| Companion computer, ARM64 Linux, glibc 2.31 or newer | As light as possible; needs a UART (or USB-serial adapter) plus a USB device port for the sight picture |
+| USB cable, kit's USB port to the computer's device port | Carries the sight video to Pilot 2 (can also power a Pi Zero 2 W); counts toward the 200 g |
 | Drop mechanism | CZI TH2, CZI FT4-P, or your own servo latch (see below) |
 
 Connection points from DJI's device-connection guide:
@@ -63,6 +64,17 @@ Connection points from DJI's device-connection guide:
   does not support hot-plugging.
 - Wire the kit's UART to the companion computer and set `uart_device` in
   `aircraft.yaml` (default `/dev/ttyUSB0`). Baud rate 921600.
+- For the sight picture, also cable the kit's USB port to the computer's
+  USB device port (Pi Zero 2 W: the micro-USB port marked USB) and add
+  `dtoverlay=dwc2,dr_mode=peripheral` under `[all]` in
+  `/boot/firmware/config.txt`. The shipped profile is
+  `psdk_link_mode: uart_and_usb_bulk` with `sight.enabled: true`; the
+  `droppoint-usb-gadget` service runs in `MODE=bulk`. Check with
+  `ls /dev/usb-ffs/bulk1` → `ep0 ep1 ep2`. The cable carries 5 V — try
+  powering the computer from the cable alone; if it does not boot
+  reliably, keep the 5 V wire and fit a USB power blocker in the cable.
+- Text-only fallback (no marker picture): `psdk_link_mode: only_uart`,
+  `sight.enabled: false`, `MODE=off`, no USB cable.
 
 ## Drop mechanism options
 
@@ -120,7 +132,9 @@ aircraft powered and connected, run it again without `--no-link` and read
    so DropPoint can measure the wind from the aircraft's lean.
 3. Put the crosshair on the landing spot, press SET TARGET, check the range
    and bearing shown, press CONFIRM.
-4. Press ARM. Follow `MOVE 4m BRG 265` until it reads `DROP OK`.
+4. Press ARM and switch to the DropPoint sight view. Fly the IMPACT marker
+   onto the target — or follow `MOVE 4m BRG 265` — until the marker turns
+   green and it reads `DROP OK`. The steering line works at any distance.
 5. Trigger the drop kit. Press RELEASE in DropPoint to log it.
 
 Only MANUAL mode is offered with a CZI kit on this aircraft.
@@ -128,6 +142,9 @@ Only MANUAL mode is offered with a CZI kit on this aircraft.
 ## To verify on the aircraft before relying on it
 
 - Which UART device the E-Port kit appears as, and that 921600 baud links.
+- That the USB link comes up (`ls /dev/usb-ffs/bulk1` lists `ep0 ep1 ep2`)
+  and the sight view can be opened in Pilot 2; whether the cable alone
+  powers the computer or the 5 V wire plus a USB power blocker is needed.
 - That `GIMBAL_ANGLES` and the other subscription topics arrive on this model.
 - Heading, pitch and roll signs: nose down should read negative pitch, right
   roll positive, and gimbal straight down −90°.

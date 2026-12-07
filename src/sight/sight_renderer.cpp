@@ -1,10 +1,12 @@
 // sight/sight_renderer.cpp
 //
-// Layout (1280x720): a 64 px full-width banner on top (plus an amber
-// caution band when a soft gate message exists), a data panel on the left
-// (x < ~440) with one value per row and a wind inset at the bottom, and a
-// square heading-up map right of centre (cx ~800, cy ~380, radius ~300 px).
-// The aircraft is fixed at the map centre, nose up; the world rotates.
+// Layout (1280x720): a 64 px full-width banner on top, a 28 px amber
+// caution band below it (space is always reserved for it so the map does
+// not jump when a caution appears), a data panel on the left (x < ~440)
+// with one value per row and a wind inset at the bottom, and a square
+// heading-up map right of centre fitted below the bands (cx ~800,
+// cy ~406, radius <= 300 px). The aircraft is fixed at the map centre,
+// nose up; the world rotates.
 #include "sight_renderer.h"
 
 #include <algorithm>
@@ -120,9 +122,20 @@ const SightLayout& SightRenderer::Render(const SightState& s, Frame* out) {
     }
 
     layout_.range_m = range_m_;
+    // The banner owns the top band and a caution line may appear under it;
+    // reserve both rows whether or not a caution is showing so the map
+    // square (outer ring, ring labels, "N") always clears them and never
+    // moves when a caution appears.
+    const int caution_h = static_cast<int>(28 * sy);
+    const int map_pad = static_cast<int>(14 * sx);
+    const int map_margin = static_cast<int>(6 * sy);
+    const int map_top = banner_h + caution_h + map_margin;
+    const int avail_half =
+        (opts_.height - map_top - map_margin - 2 * map_pad) / 2;
     layout_.map_cx = static_cast<int>(std::lround(800 * sx));
-    layout_.map_cy = static_cast<int>(std::lround(380 * sy));
-    layout_.map_radius_px = static_cast<int>(std::lround(300 * sy));
+    layout_.map_radius_px =
+        std::min(static_cast<int>(std::lround(300 * sy)), avail_half);
+    layout_.map_cy = map_top + map_pad + layout_.map_radius_px;
     layout_.m_per_px = range_m_ / layout_.map_radius_px;
     layout_.target_drawn = false;
     layout_.impact_drawn = false;
@@ -137,7 +150,7 @@ const SightLayout& SightRenderer::Render(const SightState& s, Frame* out) {
     Fill(*out, kBg);
 
     // ---- map square + rings ----------------------------------------------
-    const int pad = static_cast<int>(14 * sx);
+    const int pad = map_pad;
     FillRect(*out, cx - rr - pad, cy - rr - pad, 2 * (rr + pad), 2 * (rr + pad), kMapBg);
     Circle(*out, cx, cy, rr, 1, kRing);
     Circle(*out, cx, cy, rr / 2, 1, kRing);
@@ -281,7 +294,7 @@ const SightLayout& SightRenderer::Render(const SightState& s, Frame* out) {
         Text(*out, 10, ty, scale, t, kWhite);
     }
     if (!s.caution.empty()) {
-        const int ah = static_cast<int>(28 * sy);
+        const int ah = caution_h;
         FillRect(*out, 0, banner_h, opts_.width, ah, kAmber);
         Text(*out, 10, banner_h + (ah - kGlyphPx * 2) / 2, 2,
              TrimToWidth(s.caution, 2, opts_.width - 20), kDarkText);

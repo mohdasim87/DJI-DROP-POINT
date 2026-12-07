@@ -7,6 +7,9 @@ where the payload would land if released right now — accounting for wind,
 wind gradient, air density, drag, aircraft velocity, and system latency —
 and either guides the operator to the release moment (manual mode) or
 releases at the computed instant itself (auto mode, gated and abortable).
+DropPoint also appears in Pilot 2 as a **camera view** — the "DropPoint
+sight": a top-down picture with the predicted landing point (yellow
+marker off target, green on it), streamed over the USB-bulk link.
 
 Built for search-and-rescue and emergency supply delivery: medical packs,
 water, radios, flotation.
@@ -29,6 +32,8 @@ cmake -S . -B build
 cmake --build build --config Release
 ctest --test-dir build -C Release --output-on-failure
 ./build/src/app/Release/droppoint_sim_main --sim crosswind-5ms
+# preview the sight picture without hardware:
+./build/src/app/Release/droppoint_sim_main --sim hover --sight-out /tmp/sight
 ```
 
 See `docs/SETUP.md` for full prerequisites and every build target.

@@ -6,6 +6,7 @@
 // auto run-in in crosswind, the mis-designated-target safety case, a
 // telemetry-dropout abort, and the operator-actuated release backend.
 #include <cmath>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
@@ -179,6 +180,119 @@ core::PayloadProfile SimPayload() {
     return p;
 }
 
+// Same harness as RunSimScenario but driven tick-by-tick without the
+// scripted pilot, so tests can hold a hover off the target, arm, and press
+// RELEASE at chosen distances.
+struct HoverProbe {
+    explicit HoverProbe(bool external_backend)
+        : payload(MakeProbePayload()),
+          world(std::make_shared<sim::SimWorld>(MakeProbeScenario(payload))),
+          telemetry(world), gimbal(world), rangefinder(world),
+          release(external_backend ? static_cast<hal::IRelease&>(ext_release)
+                                   : static_cast<hal::IRelease&>(sim_release)),
+          intrinsics(MakeProbeIntrinsics()),
+          crosshair(world, intrinsics),
+          config(MakeProbeConfig(world, payload)),
+          loop(telemetry, gimbal, rangefinder, display, audio, liveview, release,
+               {&crosshair}, config) {}
+
+    static core::PayloadProfile MakeProbePayload() {
+        core::PayloadProfile p;
+        p.name = "sim-medical-pack";
+        p.mass_kg = 1.5;
+        p.cda_free = 0.03;
+        p.min_release_agl_m = 10.0;
+        p.max_release_agl_m = 120.0;
+        p.crosswind_limit_mps = 12.0;
+        p.target_radius_m = 3.0;
+        p.mechanism_delay_s = 0.15;
+        p.calibrated = false;
+        return p;
+    }
+    static sim::ScenarioConfig MakeProbeScenario(const core::PayloadProfile& p) {
+        sim::ScenarioConfig cfg = sim::ParseScenarioName("hover");
+        cfg.payload_mass_kg = p.mass_kg;
+        return cfg;
+    }
+    static core::projection::Intrinsics MakeProbeIntrinsics() {
+        core::projection::Intrinsics i;
+        i.image_width_px = 1920;
+        i.image_height_px = 1080;
+        i.hfov_rad = 60.0 * core::kPi / 180.0;
+        i.vfov_rad = 35.0 * core::kPi / 180.0;
+        i.c_x = 960;
+        i.c_y = 540;
+        return i;
+    }
+    static app::GuidanceLoopConfig MakeProbeConfig(std::shared_ptr<sim::SimWorld> w,
+                                                   const core::PayloadProfile& p) {
+        app::GuidanceLoopConfig c;
+        c.payload = p;
+        c.payloads = {p};
+        c.origin = core::geodesy::MakeEnuOrigin(core::LatLonAlt{47.6062, -122.3321, 30.0});
+        c.dem_fn = [w](double lat, double lon) -> std::optional<double> {
+            return w->GroundElevationAt(lat, lon);
+        };
+        c.wind_alpha = 0.14;
+        c.min_run_in_speed_mps = 1.0;
+        c.aircraft_mass_kg = w->Config().aircraft_mass_kg;
+        c.onboard_equipment_kg = w->Config().onboard_equipment_kg;
+        c.wind.total_mass_kg = w->Config().aircraft_mass_kg +
+                               w->Config().onboard_equipment_kg + p.mass_kg;
+        c.wind.cda_airframe = w->Config().cda_airframe;
+        return c;
+    }
+
+    // One 100 ms world step + one guidance cycle; `mod` injects presses.
+    core::Solution Step(const std::function<void(app::GuidanceLoop::CycleInputs&)>& mod = {}) {
+        world->Step(0.1);
+        app::GuidanceLoop::CycleInputs in;
+        in.now_us = world->NowUs();
+        if (mod) mod(in);
+        solution = loop.Tick(in);
+        return solution;
+    }
+    void Steps(int n, const std::function<void(app::GuidanceLoop::CycleInputs&)>& mod = {}) {
+        for (int i = 0; i < n; ++i) Step(mod);
+    }
+
+    // Designate, confirm and arm at the scenario's natural aim point, which
+    // sits well beyond the 25 m gross-error limit from the start hover.
+    // Returns the miss-if-released-now at ARMED entry.
+    double ArmAtDistance() {
+        Steps(85);  // wind-estimator acquire window (>= 8 s)
+        for (int i = 0; i < 10 && !loop.Mission().CurrentTarget().valid; ++i) {
+            Step([](auto& in) { in.set_target_pressed = true; });
+        }
+        for (int i = 0; i < 10 &&
+             loop.Mission().Id() != app::MissionStateId::kConfirmed; ++i) {
+            Step([](auto& in) { in.confirm_target_pressed = true; });
+        }
+        for (int i = 0; i < 10 &&
+             loop.Mission().Id() != app::MissionStateId::kArmed; ++i) {
+            Step([](auto& in) { in.arm_pressed = true; });
+        }
+        return solution.miss_if_released_now_m;
+    }
+
+    core::PayloadProfile payload;
+    std::shared_ptr<sim::SimWorld> world;
+    sim::SimTelemetry telemetry;
+    sim::SimGimbal gimbal;
+    sim::SimRangefinder rangefinder;
+    sim::SimDisplay display;
+    sim::SimAudio audio;
+    sim::SimLiveview liveview;
+    sim::SimRelease sim_release;
+    app::ExternalOperatorRelease ext_release;
+    hal::IRelease& release;
+    core::projection::Intrinsics intrinsics;
+    sim::SimCrosshairTargetSource crosshair;
+    app::GuidanceLoopConfig config;
+    app::GuidanceLoop loop;
+    core::Solution solution;
+};
+
 }  // namespace
 
 TEST_CASE("Sim: hover drop in a 5 m/s crosswind fires once inside the target radius") {
@@ -286,4 +400,140 @@ TEST_CASE("Sim: hover drop fires once inside radius with each shipped profile") 
         REQUIRE(r.truth_miss_m >= 0.0);
         REQUIRE(r.truth_miss_m <= payload.target_radius_m);
     }
+}
+
+TEST_CASE("Sim: hover far off target steers and arms — no divergence abort") {
+    // Regression for the old behaviour: a confirmed target further than
+    // max_solution_divergence_m used to trip "PREDICTED IMPACT DIVERGES"
+    // while simply hovering, hiding the steering cue. Now the hover shows
+    // >> PRESS ARM, arms, and steers with >> MOVE … BRG — and stays armed.
+    HoverProbe p(/*external_backend=*/false);
+    // Confirm first so the ">> PRESS ARM" screen is checked before arming.
+    p.Steps(85);
+    for (int i = 0; i < 10 && !p.loop.Mission().CurrentTarget().valid; ++i) {
+        p.Step([](auto& in) { in.set_target_pressed = true; });
+    }
+    REQUIRE(p.loop.Mission().CurrentTarget().valid);
+    for (int i = 0; i < 10 &&
+         p.loop.Mission().Id() != app::MissionStateId::kConfirmed; ++i) {
+        p.Step([](auto& in) { in.confirm_target_pressed = true; });
+    }
+    REQUIRE(p.loop.Mission().Id() == app::MissionStateId::kConfirmed);
+    REQUIRE(!p.loop.LastGates().any_hard_tripped);
+    const double miss0 = p.solution.miss_if_released_now_m;
+    REQUIRE(miss0 > p.config.gate_thresholds.max_solution_divergence_m);
+    // First window line invites the arm — no HOLD screen.
+    REQUIRE(p.display.LastMessage().rfind(">> PRESS ARM", 0) == 0);
+
+    for (int i = 0; i < 10 &&
+         p.loop.Mission().Id() != app::MissionStateId::kArmed; ++i) {
+        p.Step([](auto& in) { in.arm_pressed = true; });
+    }
+    REQUIRE(p.loop.Mission().Id() == app::MissionStateId::kArmed);
+    REQUIRE(p.display.LastMessage().rfind(">> MOVE ", 0) == 0);
+    REQUIRE(p.display.LastMessage().find("BRG") != std::string::npos);
+    // Armed for 5 s: the distance alone must never abort.
+    for (int i = 0; i < 50; ++i) {
+        p.Step();
+        REQUIRE(p.loop.Mission().Id() == app::MissionStateId::kArmed);
+    }
+    REQUIRE(p.loop.Mission().LastAbortReason().empty());
+}
+
+TEST_CASE("Sim: software-actuated hover RELEASE is refused beyond 25 m") {
+    HoverProbe p(/*external_backend=*/false);
+    const double miss0 = p.ArmAtDistance();
+    REQUIRE(p.loop.Mission().Id() == app::MissionStateId::kArmed);
+    REQUIRE(miss0 > p.config.gate_thresholds.max_solution_divergence_m);
+
+    p.Step([](auto& in) { in.manual_release_pressed = true; });
+    REQUIRE(p.sim_release.FireCount() == 0);
+    REQUIRE(p.loop.Mission().Id() == app::MissionStateId::kArmed);
+    REQUIRE(p.loop.LastSight().caution == "RELEASE REFUSED - MOVE CLOSER TO TARGET");
+
+    // The notice rides the floating window too (within its 0.5 s refresh).
+    bool saw_refusal = false;
+    for (int i = 0; i < 8; ++i) {
+        p.Step();
+        if (p.display.LastMessage().find("!! RELEASE REFUSED - MOVE CLOSER TO TARGET") !=
+            std::string::npos) {
+            saw_refusal = true;
+        }
+    }
+    REQUIRE(saw_refusal);
+    // …and it is gone once the 3 s notice window closes.
+    p.Steps(30);
+    REQUIRE(p.loop.LastSight().caution.find("RELEASE REFUSED") == std::string::npos);
+    REQUIRE(p.loop.Mission().Id() == app::MissionStateId::kArmed);
+}
+
+TEST_CASE("Sim: hover RELEASE inside the gross-error limit still fires") {
+    // Past the target radius but inside 25 m: refused? no — accepted.
+    HoverProbe p(/*external_backend=*/false);
+    p.ArmAtDistance();
+    REQUIRE(p.loop.Mission().Id() == app::MissionStateId::kArmed);
+    // Close in at 0.9 m/s — still a hover (< min_run_in_speed_mps) — until
+    // the miss-now sits between the target radius and the 25 m limit.
+    while (p.solution.miss_if_released_now_m > 12.0) {
+        const core::EnuPoint ac = p.world->Position();
+        const auto& tgt = p.loop.Mission().CurrentTarget().enu;
+        const double d = std::hypot(tgt.e - ac.e, tgt.n - ac.n);
+        REQUIRE(d > 1e-6);
+        p.world->SetCommandedVelocity(
+            {0.9 * (tgt.e - ac.e) / d, 0.9 * (tgt.n - ac.n) / d, 0.0});
+        p.Step();
+    }
+    p.world->SetCommandedVelocity({0, 0, 0});
+    p.Steps(25);  // let the world slew to a stop and the prediction settle
+    const double miss = p.solution.miss_if_released_now_m;
+    REQUIRE(miss > p.payload.target_radius_m);                      // window closed
+    REQUIRE(miss <= p.config.gate_thresholds.max_solution_divergence_m);
+    REQUIRE(p.solution.hover_mode);
+    REQUIRE(p.loop.Mission().Id() == app::MissionStateId::kArmed);  // still armed, no abort
+
+    p.Step([](auto& in) { in.manual_release_pressed = true; });
+    REQUIRE(p.sim_release.FireCount() == 1);
+    REQUIRE(p.loop.Mission().Id() == app::MissionStateId::kReleased);
+}
+
+TEST_CASE("Sim: operator-actuated hover RELEASE is always accepted") {
+    // Beyond 25 m the press would be refused on a software backend; on an
+    // operator-actuated kit it is bookkeeping for a drop that already
+    // happened — accepted and logged.
+    HoverProbe p(/*external_backend=*/true);
+    const double miss0 = p.ArmAtDistance();
+    REQUIRE(p.loop.Mission().Id() == app::MissionStateId::kArmed);
+    REQUIRE(miss0 > p.config.gate_thresholds.max_solution_divergence_m);
+
+    p.Step([](auto& in) { in.manual_release_pressed = true; });
+    REQUIRE(p.ext_release.FireCount() == 1);
+    REQUIRE(p.loop.Mission().Id() == app::MissionStateId::kReleased);
+}
+
+TEST_CASE("Sim: run-in divergence beyond the limit still aborts and disarms") {
+    // Arm in the hover, then accelerate on a track that passes ~30 m to the
+    // side of the target: once the loop is on a run-in the predicted miss
+    // feeds the divergence gate again (the solver converges along-track but
+    // the lateral residual stays > 25 m) and the armed mission is aborted
+    // with the same hold reason as before.
+    HoverProbe p(/*external_backend=*/false);
+    const double miss0 = p.ArmAtDistance();
+    REQUIRE(p.loop.Mission().Id() == app::MissionStateId::kArmed);
+    REQUIRE(miss0 > p.config.gate_thresholds.max_solution_divergence_m);
+
+    const core::EnuPoint ac0 = p.world->Position();
+    const auto& tgt = p.loop.Mission().CurrentTarget().enu;
+    const double d0 = std::hypot(tgt.e - ac0.e, tgt.n - ac0.n);
+    // 90 deg left of the aircraft->target bearing: miss stays ~miss0.
+    const double ve = -3.0 * (tgt.n - ac0.n) / d0;
+    const double vn = 3.0 * (tgt.e - ac0.e) / d0;
+    p.world->SetCommandedVelocity({ve, vn, 0.0});
+    for (int i = 0; i < 80 &&
+         p.loop.Mission().Id() == app::MissionStateId::kArmed; ++i) {
+        p.Step();
+    }
+    REQUIRE(p.loop.Mission().Id() == app::MissionStateId::kConfirmed);
+    REQUIRE(p.loop.Mission().LastAbortReason() ==
+            "ABORT - PREDICTED IMPACT DIVERGES FROM TARGET");
+    REQUIRE(p.sim_release.FireCount() == 0);
 }

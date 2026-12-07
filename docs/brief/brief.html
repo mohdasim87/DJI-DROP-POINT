@@ -19,7 +19,7 @@
   .cap { font-size: 8.5pt; color: #66707d; margin-top: 1.5mm; font-style: italic }
   ol.flow { counter-reset: s; list-style: none; margin-top: 2mm }
   ol.flow li { counter-increment: s; display: flex; gap: 4mm;
-               margin-bottom: 3.4mm; font-size: 10.5pt; line-height: 1.45 }
+               margin-bottom: 2.4mm; font-size: 10.5pt; line-height: 1.4 }
   ol.flow li::before { content: counter(s); flex: 0 0 7mm; height: 7mm;
         background: #0a3069; color: #fff; border-radius: 50%;
         text-align: center; line-height: 7mm; font-weight: bold; font-size: 10pt }
@@ -52,20 +52,15 @@
       the app your pilots already use. Nothing installs on the remote
       controller.</div>
 
-  <h2>What the operator sees in DJI Pilot 2</h2>
-  <div class="cols">
-    <div>
-      <img class="shot" src="../howto/screens/s8-widgets-illustration.png">
-      <div class="cap">DropPoint's controls appear inside Pilot 2:
-        SET TARGET, CONFIRM, ARM, RELEASE, ABORT plus mode and payload
-        selectors.</div>
-    </div>
-    <div>
-      <img class="shot" src="../howto/screens/s9-floating-window.png">
-      <div class="cap">A floating window over the live feed shows the status,
-        steering command and countdown — updated continuously.</div>
-    </div>
-  </div>
+  <h2>What the operator sees in DJI Pilot 2 — the DropPoint sight</h2>
+  <img class="shot" src="../howto/screens/sight-4-on-target.png"
+       style="width:62%;display:block;margin:0 auto">
+  <div class="cap" style="text-align:center">Real output from practice mode —
+    DropPoint appears in Pilot 2 as a camera view with the predicted landing
+    point. <b>Fly until the IMPACT marker turns green, then drop.</b> Works
+    on a Raspberry Pi and on a DJI Manifold 3. DropPoint's controls
+    (SET TARGET, CONFIRM, ARM, RELEASE, ABORT) and a floating status window
+    appear inside Pilot 2 as well.</div>
 
   <h2>How a drop works</h2>
   <ol class="flow">
@@ -74,7 +69,8 @@
         and elevation source — press <code>CONFIRM</code>.</div></li>
     <li><div><b>Arm.</b> One press. Every drop needs a fresh arm — the system
         cannot fire twice from one arming.</div></li>
-    <li><div><b>Fly the approach.</b> The window steers the pilot:
+    <li><div><b>Fly the approach.</b> In the sight view the pilot flies the
+        IMPACT marker onto the target; the window steers too:
         <code>MOVE 4.0m BRG 265</code> — until it reads
         <code>&gt;&gt; DROP OK</code>.</div></li>
     <li><div><b>Countdown.</b> <code>T-3 … T-2 … T-1 … DROP</code> on screen,

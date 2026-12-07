@@ -197,6 +197,61 @@ TEST_CASE("ReleaseManager: auto never fires in hover") {
     }
 }
 
+TEST_CASE("ReleaseManager: blocked hover press is refused, held 3 s, no fire") {
+    // Software-actuated backend, hover more than max_solution_divergence_m
+    // off the target: the press is refused (not an abort) — the mission
+    // stays ARMED and the refusal notice rides for 3 s.
+    Rig rig;
+    rig.DriveToArmed();
+    auto in = MakeInputs(1'000'000);
+    in.run_in_mode = false;            // hover
+    in.release_window_open = false;
+    in.hover_release_blocked = true;
+    in.manual_release_pressed = true;
+    rig.rm.Update(in);
+    REQUIRE(rig.release.fire_count == 0);
+    REQUIRE(rig.release.state == hal::ReleaseState::kSafe);
+    REQUIRE(rig.mission.Id() == app::MissionStateId::kArmed);
+    REQUIRE(!rig.rm.JustFired());
+    REQUIRE(!rig.audio.events.empty() && rig.audio.events.back() == "move closer");
+    REQUIRE(rig.rm.ReleaseRefused(1'000'000));
+    REQUIRE(rig.rm.ReleaseRefused(3'999'999));
+    REQUIRE(!rig.rm.ReleaseRefused(4'000'001));
+}
+
+TEST_CASE("ReleaseManager: hover press inside the gross-error limit still fires") {
+    // Beyond the target radius but inside max_solution_divergence_m the
+    // window is closed yet the press is honoured, as before the change.
+    Rig rig;
+    rig.DriveToArmed();
+    auto in = MakeInputs(1'000'000);
+    in.run_in_mode = false;
+    in.release_window_open = false;    // outside the target radius
+    in.hover_release_blocked = false;  // but inside the divergence limit
+    in.manual_release_pressed = true;
+    rig.rm.Update(in);
+    REQUIRE(rig.release.fire_count == 1);
+    REQUIRE(rig.mission.Id() == app::MissionStateId::kReleased);
+}
+
+TEST_CASE("ReleaseManager: operator-actuated press accepted while hover-blocked") {
+    // The press only records a drop that happened on the kit's own control
+    // — always accepted and logged, whatever the predicted miss.
+    Rig rig;
+    rig.DriveToArmed();
+    auto in = MakeInputs(1'000'000);
+    in.run_in_mode = false;
+    in.release_window_open = false;
+    in.hover_release_blocked = true;
+    in.auto_release_allowed = false;   // operator-actuated backend
+    in.manual_release_pressed = true;
+    rig.rm.Update(in);
+    REQUIRE(rig.release.fire_count == 1);
+    REQUIRE(rig.rm.JustFired());
+    REQUIRE(rig.mission.Id() == app::MissionStateId::kReleased);
+    REQUIRE(!rig.rm.ReleaseRefused(1'000'000));
+}
+
 TEST_CASE("ReleaseManager: auto aborts on stale target confirmation") {
     Rig rig;
     rig.mission.TrySetMode(app::ReleaseMode::kAuto, true, nullptr);

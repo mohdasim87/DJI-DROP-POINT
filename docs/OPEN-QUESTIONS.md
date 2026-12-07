@@ -416,3 +416,34 @@ wants a 5 V supply of at least 3 A — too much for the E-Port V2 board's
 USB data port, so a Pi 5 uses the USB-to-TTL adapter option. No board has
 been timed for DropPoint's CPU load yet — the Pi Zero 2 W in particular
 should be benchmarked before we call it sufficient on the Matrice 400.
+
+## 18. The sight video (PSDK camera stream over USB bulk)
+
+**Status: never seen in Pilot 2.** The whole path is implemented and
+CI-verified up to DJI's own `DJIPSDKVideoStreamCheckTool` (all 11 checks
+pass on both practice streams — baseline profile, 1280x720, IDR/sec,
+AUD-terminated frames under 60000-byte chunks), but no frame has ever been
+displayed in Pilot 2. Open items:
+
+- Does the DropPoint camera view actually appear in Pilot 2's camera
+  switcher, and how is it selected on each controller (RC 2 / RC Plus)?
+  DJI's docs do not describe the selection UI for a PSDK-emulated camera.
+- Does `uart_and_usb_bulk` tolerate a missing USB device at start (Pi
+  boots before the E-Port cable is connected, gadget fails to enumerate)?
+  The PSDK may drop the bulk channel or the whole link — check on
+  hardware whether `DjiPlatform_GetHalUsbBulkHandler` returning the
+  handler without a live gadget still lets the UART path work.
+- Pi 5 powering: the standard build powers a Pi Zero 2 W / Pi 4 from the
+  same USB cable (DJI's own guide powers a Pi 4B this way). A Pi 5 needs
+  >= 3 A, so it is powered from the XT30 with a USB power blocker in the
+  cable — confirm the blocker does not break enumeration on the real
+  board.
+- CPU load: software openh264 encoding at 1280x720/10 fps on a Pi Zero 2
+  W has never been timed. If it starves the guidance loop, fall back to
+  `sight.width/height: 960x540` and/or `sight.fps: 5`.
+- `GetSDCardState` reports a nominal "inserted, verified" card purely to
+  keep Pilot 2 from nagging — the sight camera records nothing. Confirm
+  Pilot 2 behaves (no record prompts, no format nags) with this pacifier.
+- Licensing: distributing an H.264 encoder (openh264, BSD-licensed code)
+  may still need an AVC/H.264 patent licence from MPEG LA/Via LA —
+  business decision for the owner, not a code question.
