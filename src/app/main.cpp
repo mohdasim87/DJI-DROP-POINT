@@ -18,6 +18,10 @@
 #include "guidance_loop.h"
 #include "hw/device_id.h"
 #include "hw/license_state.h"
+#include "sight/dji_stream.h"
+#ifdef DROPPOINT_SIGHT_VIDEO
+#include "sight/h264_encoder.h"
+#endif
 #include "sight/png_writer.h"
 #include "sight/sight_renderer.h"
 #include "sim/scenario.h"
@@ -60,7 +64,9 @@ void PrintUsage() {
         "--license-install <file> validates and installs a license file.\n"
         "--sight-out <dir> renders the bombsight view to PNG files (sim only);\n"
         "  --sight-every <n> sets the frame interval in ticks (default 10); frames\n"
-        "  are also written on every mission-state change.\n");
+        "  are also written on every mission-state change.\n"
+        "--sight-h264 <file> writes the sight as a DJI-H264 stream, one frame per\n"
+        "  tick (10 fps), every frame followed by the required AUD.\n");
 }
 
 std::int64_t NowUnixS() {
@@ -182,7 +188,11 @@ const char* MissionStateName(droppoint::app::MissionStateId id) {
 }
 
 int RunSim(const std::string& scenario_name, const std::string& profile_dir, bool verbose,
-           const std::string& sight_out_dir, int sight_every) {
+           const std::string& sight_out_dir, int sight_every,
+           const std::string& sight_h264_path) {
+#ifndef DROPPOINT_SIGHT_VIDEO
+    (void)sight_h264_path;
+#endif
     using namespace droppoint;
     util::Logger::Instance().SetVerbose(verbose);
 
@@ -295,6 +305,23 @@ int RunSim(const std::string& scenario_name, const std::string& profile_dir, boo
         std::filesystem::create_directories(sight_out_dir);
     }
 
+#ifdef DROPPOINT_SIGHT_VIDEO
+    // H.264 stream: one frame per tick (10 Hz = the default encoder fps),
+    // each access unit followed by the DJI-required 6-byte AUD.
+    std::unique_ptr<sight::H264Encoder> h264;
+    std::ofstream h264_file;
+    long long h264_frames = 0, h264_idr = 0, h264_bytes = 0;
+    if (!sight_h264_path.empty()) {
+        sight::H264Config hc;  // 1280x720, 10 fps, 1.5 Mbit/s
+        h264 = std::make_unique<sight::H264Encoder>(hc);
+        h264_file.open(sight_h264_path, std::ios::binary | std::ios::trunc);
+        if (!h264_file) {
+            std::fprintf(stderr, "cannot write %s\n", sight_h264_path.c_str());
+            return 1;
+        }
+    }
+#endif
+
     constexpr double kDt = 0.1;  // 10 Hz guidance loop
     core::Solution solution;
     for (int step = 0; step < 600; ++step) {  // 60 s of sim time
@@ -327,6 +354,20 @@ int RunSim(const std::string& scenario_name, const std::string& profile_dir, boo
                 sight_first = false;
             }
         }
+
+#ifdef DROPPOINT_SIGHT_VIDEO
+        if (h264) {
+            sight_renderer.Render(loop.LastSight(), &sight_frame);
+            bool is_idr = false;
+            const std::vector<std::uint8_t> au =
+                sight::WithAud(h264->Encode(sight_frame, &is_idr));
+            h264_file.write(reinterpret_cast<const char*>(au.data()),
+                            static_cast<std::streamsize>(au.size()));
+            ++h264_frames;
+            h264_bytes += static_cast<long long>(au.size());
+            if (is_idr) ++h264_idr;
+        }
+#endif
         if (verbose && (in.arm_pressed || in.manual_release_pressed ||
                         loop.Mission().Id() != pre_state)) {
             std::printf(
@@ -396,6 +437,13 @@ int RunSim(const std::string& scenario_name, const std::string& profile_dir, boo
     if (!sight_out_dir.empty()) {
         std::printf("SIGHT frames=%d dir=%s\n", sight_frames, sight_out_dir.c_str());
     }
+#ifdef DROPPOINT_SIGHT_VIDEO
+    if (!sight_h264_path.empty()) {
+        h264_file.flush();
+        std::printf("SIGHT-H264 frames=%lld bytes=%lld idr=%lld file=%s\n", h264_frames,
+                    h264_bytes, h264_idr, sight_h264_path.c_str());
+    }
+#endif
     return 0;
 }
 
@@ -414,6 +462,7 @@ int main(int argc, char** argv) {
     bool license_status_flag = false;
     std::string license_install_file;
     std::string sight_out_dir;
+    std::string sight_h264_path;
     int sight_every = 10;
     for (int i = 1; i < argc; ++i) {
         const std::string arg = argv[i];
@@ -442,6 +491,8 @@ int main(int argc, char** argv) {
             sight_out_dir = argv[++i];
         } else if (arg == "--sight-every" && i + 1 < argc) {
             sight_every = (std::max)(1, std::atoi(argv[++i]));
+        } else if (arg == "--sight-h264" && i + 1 < argc) {
+            sight_h264_path = argv[++i];
         } else if (arg == "--help" || arg == "-h") {
             PrintUsage();
             return 0;
@@ -509,8 +560,16 @@ int main(int argc, char** argv) {
         return 1;
     }
 
+#ifndef DROPPOINT_SIGHT_VIDEO
+    if (!sight_h264_path.empty()) {
+        std::fprintf(stderr, "--sight-h264: this build has no video encoder "
+                             "(DROPPOINT_SIGHT_VIDEO is off)\n");
+        return 1;
+    }
+#endif
+
     try {
-        return RunSim(scenario, profile_dir, verbose, sight_out_dir, sight_every);
+        return RunSim(scenario, profile_dir, verbose, sight_out_dir, sight_every, sight_h264_path);
     } catch (const std::exception& e) {
         std::fprintf(stderr, "fatal: %s\n", e.what());
         return 1;

@@ -111,6 +111,7 @@ fi
 cp "$ROOT/scripts/droppoint.service" "$PKGDIR/lib/systemd/system/"
 cp "$ROOT/scripts/droppoint-usb-gadget.service" "$PKGDIR/lib/systemd/system/"
 cp "$ROOT/packaging/udev/60-droppoint.rules" "$PKGDIR/lib/udev/rules.d/"
+cp "$ROOT/THIRD_PARTY_NOTICES.md" "$PKGDIR/opt/droppoint/THIRD_PARTY_NOTICES.md"
 
 # --- DEBIAN metadata -----------------------------------------------------------
 INSTALLED_SIZE=$(du -sk "$PKGDIR" | cut -f1)

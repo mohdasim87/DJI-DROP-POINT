@@ -26,7 +26,12 @@ set(DROPPOINT_TEST_SOURCES
     test_auth_chip.cpp
     test_license.cpp
     test_sight.cpp
+    test_dji_stream.cpp
 )
+
+if(DROPPOINT_SIGHT_VIDEO)
+    list(APPEND DROPPOINT_TEST_SOURCES test_h264_encoder.cpp)
+endif()
 
 if(DROPPOINT_BUILD_PSDK)
     list(APPEND DROPPOINT_TEST_SOURCES test_psdk_credentials.cpp)

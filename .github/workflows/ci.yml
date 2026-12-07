@@ -114,7 +114,7 @@ jobs:
           export DEBIAN_FRONTEND=noninteractive
           apt-get update
           apt-get install -y --no-install-recommends \
-            cmake g++ git python3 dpkg-dev ca-certificates
+            cmake g++ git make python3 dpkg-dev ca-certificates
 
       - uses: actions/checkout@v4
         with:
@@ -267,6 +267,76 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh release upload "${GITHUB_REF_NAME}" dist/*.deb --clobber
+
+  # Proves the sight stream meets the DJI-H264 rules: our ffprobe/ffmpeg
+  # checks plus DJI's own DJIPSDKVideoStreamCheckTool on both practice
+  # scenarios. Pinned commit = master as of the Stage B handoff.
+  sight-stream:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install ffmpeg
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Configure
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Render sight streams (10 Hz practice runs)
+        shell: bash
+        run: |
+          set -euxo pipefail
+          ./build/src/app/droppoint_sim_main --sim hover \
+            --profile config/profiles/m400 --sight-h264 hover.h264
+          ./build/src/app/droppoint_sim_main --sim crosswind-5ms \
+            --profile config/profiles/m400 --sight-h264 crosswind.h264
+
+      - name: ffprobe/ffmpeg stream checks
+        shell: bash
+        run: |
+          set -euxo pipefail
+          bash scripts/ci/check_sight_stream.sh hover.h264 1280 720 10
+          bash scripts/ci/check_sight_stream.sh crosswind.h264 1280 720 10
+
+      - name: DJI stream check tool
+        shell: bash
+        run: |
+          set -euxo pipefail
+          git clone https://github.com/dji-sdk/DJIPSDKVideoStreamCheckTool /tmp/dji-check
+          git -C /tmp/dji-check checkout 56a6521a4da8a316be6fabac3ec6bf581f00774d
+          cmake -S /tmp/dji-check/project -B /tmp/dji-check/project/build \
+            -DCMAKE_BUILD_TYPE=Release
+          cmake --build /tmp/dji-check/project/build --parallel
+          TOOL="$(find /tmp/dji-check -name stream_check_tool -type f | head -1)"
+          echo "tool=$TOOL"
+          [ -x "$TOOL" ]
+          rc=0
+          for f in hover.h264 crosswind.h264; do
+            echo "=== DJI-H264 check: $f ==="
+            "$TOOL" -f -i "$f" -t DJI-H264 2>&1 | tee "$f.check.txt" || rc=1
+            if ! grep -q "all frames has passed" "$f.check.txt"; then
+              echo "::error::DJI stream check did not pass for $f"
+              rc=1
+            fi
+          done
+          exit $rc
+
+      - name: Upload sight streams
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sight-stream
+          path: |
+            hover.h264
+            crosswind.h264
+            *.h264.mp4
+            *.check.txt
 
   lint-docs:
     runs-on: ubuntu-latest

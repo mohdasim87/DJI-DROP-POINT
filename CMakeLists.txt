@@ -11,6 +11,22 @@ option(DROPPOINT_BUILD_TESTS "Build unit tests" ON)
 option(DROPPOINT_BUILD_PSDK "Build the PSDK (DJI hardware) target. Requires the Payload-SDK vendored under third_party/psdk." OFF)
 option(DROPPOINT_BUILD_TOOLS "Build offline tools (calibrate, replay, lenscal)" ON)
 
+# MinGW executables statically link the GCC runtimes so they run without
+# libstdc++/libgcc/libwinpthread on PATH.
+if(MINGW)
+    add_link_options(-static-libgcc -static-libstdc++ -static)
+endif()
+
+# Sight video: builds Cisco openh264 from source (ExternalProject, static
+# lib) and the DJI-H264 encoder in src/sight. openh264 needs a GNU make
+# build — OFF under MSVC, ON for GCC/Clang (Linux and MinGW).
+if(MSVC)
+    set(DROPPOINT_SIGHT_VIDEO_DEFAULT OFF)
+else()
+    set(DROPPOINT_SIGHT_VIDEO_DEFAULT ON)
+endif()
+option(DROPPOINT_SIGHT_VIDEO "H.264 sight stream via openh264" ${DROPPOINT_SIGHT_VIDEO_DEFAULT})
+
 if(NOT CMAKE_BUILD_TYPE)
   set(CMAKE_BUILD_TYPE RelWithDebInfo)
 endif()
